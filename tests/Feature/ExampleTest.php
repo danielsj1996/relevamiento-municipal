@@ -16,4 +16,12 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_forwarded_https_is_used_for_vite_asset_urls(): void
+    {
+        $this->get('/', ['X-Forwarded-Proto' => 'https'])
+            ->assertOk()
+            ->assertSee('https://localhost/build/assets/', false)
+            ->assertDontSee('http://localhost/build/assets/', false);
+    }
 }
