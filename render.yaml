@@ -18,9 +18,9 @@ services:
       - key: APP_FALLBACK_LOCALE
         value: es
       - key: APP_KEY
-        sync: base64:7CTBG/usJ8F7xJjQWi+Go7NuYbXg7gOGuUTHYZxi+dA=
+        sync: false
       - key: APP_URL
-        sync: https://relevamiento-municipal.onrender.com
+        value: https://relevamiento-municipal.onrender.com
       - key: SESSION_SECURE_COOKIE
         value: "true"
       - key: LOG_CHANNEL
