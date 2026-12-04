@@ -77,6 +77,16 @@ class AdminUsuarioTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_user_management_page_has_a_specific_browser_title(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMINISTRADOR]);
+
+        $this->actingAs($admin)
+            ->get('/admin/usuarios')
+            ->assertOk()
+            ->assertSee('<title>Usuarios y permisos | Relevamiento Vecinal</title>', false);
+    }
+
     public function test_database_seeding_creates_the_bootstrap_administrator_only_once(): void
     {
         config([
