@@ -22,7 +22,7 @@ class CategoriaSeeder extends Seeder
         ];
 
         foreach ($categorias as $nombre) {
-            Categoria::updateOrCreate(['nombre' => $nombre], ['activa' => true]);
+            Categoria::firstOrCreate(['nombre' => $nombre], ['activa' => true]);
         }
     }
 }

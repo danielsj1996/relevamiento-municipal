@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\HistorialRol;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -76,5 +75,27 @@ class AdminUsuarioTest extends TestCase
         $this->actingAs($operator)
             ->patch('/admin/usuarios/'.$otherUser->id.'/rol', ['role' => User::ROLE_OPERADOR])
             ->assertForbidden();
+    }
+
+    public function test_database_seeding_creates_the_bootstrap_administrator_only_once(): void
+    {
+        config([
+            'bootstrap-admin.name' => 'Administrador de despliegue',
+            'bootstrap-admin.username' => 'admin-despliegue',
+            'bootstrap-admin.email' => 'admin-despliegue@example.com',
+            'bootstrap-admin.password' => 'StrongPassword123!',
+        ]);
+
+        $this->seed();
+
+        $admin = User::where('username', 'admin-despliegue')->firstOrFail();
+        $passwordHash = $admin->password;
+
+        config(['bootstrap-admin.password' => 'AnotherStrongPassword456!']);
+        $this->seed();
+
+        $this->assertSame(User::ROLE_ADMINISTRADOR, $admin->fresh()->role);
+        $this->assertSame($passwordHash, $admin->fresh()->password);
+        $this->assertDatabaseCount('historial_roles', 1);
     }
 }

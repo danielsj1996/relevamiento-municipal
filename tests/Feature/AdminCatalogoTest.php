@@ -64,4 +64,25 @@ class AdminCatalogoTest extends TestCase
             ->get('/admin/catalogos')
             ->assertForbidden();
     }
+
+    public function test_seeding_does_not_reactivate_disabled_catalog_items(): void
+    {
+        $this->seed();
+
+        $categoria = Categoria::where('nombre', 'Alumbrado público')->firstOrFail();
+        $localidad = Localidad::where('nombre', 'La Banda del Río Salí')->firstOrFail();
+        $barrio = Barrio::where('localidad_id', $localidad->id)
+            ->where('nombre', 'Barrio Aeropuerto')
+            ->firstOrFail();
+
+        $categoria->update(['activa' => false]);
+        $localidad->update(['activa' => false]);
+        $barrio->update(['activo' => false]);
+
+        $this->seed();
+
+        $this->assertFalse($categoria->fresh()->activa);
+        $this->assertFalse($localidad->fresh()->activa);
+        $this->assertFalse($barrio->fresh()->activo);
+    }
 }

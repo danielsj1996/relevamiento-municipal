@@ -44,13 +44,13 @@ class TerritorioSeeder extends Seeder
         ];
 
         foreach ($territorios as $nombreLocalidad => $nombresBarrios) {
-            $localidad = Localidad::updateOrCreate(
+            $localidad = Localidad::firstOrCreate(
                 ['nombre' => $nombreLocalidad],
                 ['activa' => true]
             );
 
             foreach ($nombresBarrios as $nombreBarrio) {
-                Barrio::updateOrCreate(
+                Barrio::firstOrCreate(
                     [
                         'localidad_id' => $localidad->id,
                         'nombre' => $nombreBarrio,

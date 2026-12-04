@@ -18,7 +18,7 @@ class EstadoSeeder extends Seeder
         ];
 
         foreach ($estados as $orden => $nombre) {
-            Estado::updateOrCreate(
+            Estado::firstOrCreate(
                 ['nombre' => $nombre],
                 ['orden' => $orden + 1]
             );

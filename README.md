@@ -412,3 +412,20 @@ Antes de compartir el sitio:
 5. Si solo se necesita una presentación temporal, preferir un túnel HTTPS autenticado y apagarlo al terminar, en lugar de dejar expuesto el servidor de desarrollo.
 
 El puerto abierto en el firewall por sí solo no configura Apache, el router ni HTTPS. No usar `php artisan serve` ni la configuración de desarrollo como despliegue público permanente.
+
+## Preparación de despliegue en Render + Layerbase
+
+La configuración local de Laragon y su `.env` se mantienen separadas. Render usa el `Dockerfile` y `render.yaml`; la imagen instala PHP 8.3 con `pdo_mysql`, compila los assets de Vite, sirve únicamente desde `public` y escucha en el puerto asignado por Render. Render gestiona el HTTPS de la URL del servicio.
+
+Para el primer despliegue:
+
+1. Subir el código a un repositorio privado y confirmar que `.env` no esté incluido.
+2. En Render, crear el servicio desde el Blueprint `render.yaml`. El hostname de Layerbase ya está indicado; completar en Render el puerto, nombre de la base, usuario y contraseña que aparecen en la conexión de MariaDB.
+3. Configurar `APP_URL` con la URL HTTPS asignada por Render. Generar una clave con `php artisan key:generate --show` y copiarla al campo `APP_KEY` de Render; el parámetro `--show` no modifica el `.env` local. No reutilizar la clave local.
+4. Completar las cuatro variables `BOOTSTRAP_ADMIN_*` con el nombre, usuario, correo y contraseña segura del primer Administrador. El inicio del servicio ejecuta las migraciones y carga los catálogos iniciales. La cuenta se crea solo si todavía no existe.
+5. Después del primer inicio exitoso, quitar juntas las variables `BOOTSTRAP_ADMIN_*` del panel de Render. No se restablece la contraseña de un administrador existente.
+6. Confirmar que `/up` responda correctamente y entrar con la cuenta inicial. El servicio no copia registros ni datos personales de la base local.
+
+Los seeders iniciales son repetibles y no reactivan categorías, localidades o barrios que un Administrador haya desactivado. No se ejecutan seeds de participaciones de prueba.
+
+**Límites del plan gratuito:** Render puede suspender el servicio por inactividad y su sistema de archivos es efímero. Los adjuntos que la aplicación guarda localmente pueden perderse al reiniciar o desplegar; no usar la carga de archivos con datos reales hasta configurar almacenamiento persistente privado. El correo sigue usando el canal local de log hasta configurar SMTP, por lo que la recuperación de contraseña por correo no estará operativa.
