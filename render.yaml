@@ -32,13 +32,17 @@ services:
       - key: DB_HOST
         value: relevamiento-municipal-deep-mast.cedar.cloud.layerbase.dev
       - key: DB_PORT
-        sync: false
+        value: "31067"
       - key: DB_DATABASE
-        sync: false
+        value: relevamiento_municipal
       - key: DB_USERNAME
         sync: false
       - key: DB_PASSWORD
         sync: false
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: MYSQL_ATTR_SSL_VERIFY_SERVER_CERT
+        value: "true"
       - key: BOOTSTRAP_ADMIN_NAME
         sync: false
       - key: BOOTSTRAP_ADMIN_USERNAME

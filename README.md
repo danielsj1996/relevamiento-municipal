@@ -420,7 +420,7 @@ La configuración local de Laragon y su `.env` se mantienen separadas. Render us
 Para el primer despliegue:
 
 1. Subir el código a un repositorio privado y confirmar que `.env` no esté incluido.
-2. En Render, crear el servicio desde el Blueprint `render.yaml`. El hostname de Layerbase ya está indicado; completar en Render el puerto, nombre de la base, usuario y contraseña que aparecen en la conexión de MariaDB.
+2. En Render, crear el servicio desde el Blueprint `render.yaml`. El host, puerto y nombre de la base de Layerbase ya están precargados. Completar en Render el usuario y la contraseña de MariaDB; no guardar credenciales en el repositorio. La conexión usa el certificado de autoridades del contenedor y valida el certificado del servidor.
 3. Configurar `APP_URL` con la URL HTTPS asignada por Render. Generar una clave con `php artisan key:generate --show` y copiarla al campo `APP_KEY` de Render; el parámetro `--show` no modifica el `.env` local. No reutilizar la clave local.
 4. Completar las cuatro variables `BOOTSTRAP_ADMIN_*` con el nombre, usuario, correo y contraseña segura del primer Administrador. El inicio del servicio ejecuta las migraciones y carga los catálogos iniciales. La cuenta se crea solo si todavía no existe.
 5. Después del primer inicio exitoso, quitar juntas las variables `BOOTSTRAP_ADMIN_*` del panel de Render. No se restablece la contraseña de un administrador existente.
