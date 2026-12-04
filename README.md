@@ -413,14 +413,27 @@ Antes de compartir el sitio:
 
 El puerto abierto en el firewall por sí solo no configura Apache, el router ni HTTPS. No usar `php artisan serve` ni la configuración de desarrollo como despliegue público permanente.
 
+## Desarrollo local con Docker
+
+El servicio local construye la misma imagen del `Dockerfile` que usa Render, pero conecta con una MariaDB 11.8 local en un volumen Docker independiente. No usa Layerbase ni modifica datos de producción.
+
+1. Copiar `.env.docker.example` a `.env.docker`; cambiar las contraseñas locales y generar `APP_KEY` ejecutando `php artisan key:generate --show`. Pegar el valor generado en `.env.docker`. No compartirlo ni copiar credenciales de Layerbase.
+2. Desde la raíz del proyecto, ejecutar `docker compose --env-file .env.docker up --build -d`.
+3. Abrir `http://localhost:8080`. Revisar el arranque con `docker compose --env-file .env.docker logs -f app`.
+4. Para detener los contenedores sin borrar la base local, ejecutar `docker compose --env-file .env.docker down`. La base queda guardada en un volumen Docker independiente. Definir el usuario y las contraseñas locales antes del primer arranque; cambiarlos luego en `.env.docker` no actualiza automáticamente las credenciales ya inicializadas en ese volumen.
+
+La app escucha solo en `localhost:8080` y la base no publica un puerto en Windows; así no compite con Apache/MySQL de Laragon. Si se configura un Administrador local, usar credenciales diferentes a las de Render. No conectar el contenedor local a Layerbase para pruebas normales.
+
+Laragon puede quedar instalado para otros proyectos, pero no es necesario para ejecutar esta aplicación. Para evitar confusiones, usar Docker para la app y su base local; GitHub transporta el código y Render vuelve a construir el mismo `Dockerfile` para producción.
+
 ## Preparación de despliegue en Render + Layerbase
 
-La configuración local de Laragon y su `.env` se mantienen separadas. Render usa el `Dockerfile` y `render.yaml`; la imagen instala PHP 8.3 con `pdo_mysql`, compila los assets de Vite, sirve únicamente desde `public` y escucha en el puerto asignado por Render. Render gestiona el HTTPS de la URL del servicio.
+El `.env` de Laragon permanece intacto y separado del `.env.docker` local. Render usa el mismo `Dockerfile` que Compose y `render.yaml`; la imagen instala PHP 8.3 con `pdo_mysql`, compila los assets de Vite, sirve únicamente desde `public` y escucha en el puerto asignado por Render. Render gestiona el HTTPS de la URL del servicio.
 
 Para el primer despliegue:
 
 1. Subir el código a un repositorio privado y confirmar que `.env` no esté incluido.
-2. En Render, crear el servicio desde el Blueprint `render.yaml`. El host, puerto y nombre de la base de Layerbase ya están precargados. Completar en Render el usuario y la contraseña de MariaDB; no guardar credenciales en el repositorio. La conexión usa el certificado de autoridades del contenedor y valida el certificado del servidor.
+2. En Render, crear el servicio desde el Blueprint `render.yaml` y mantener estas variables: `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD`. El host, puerto y nombre de la base de Layerbase ya están precargados; agregar el usuario y contraseña vigentes en el panel. Esta aplicación lee `DB_URL` si se usa una URL completa, no `DATABASE_URL`; para evitar ambigüedades, no configurar `DATABASE_URL` y usar las variables separadas del Blueprint. La conexión usa el certificado de autoridades del contenedor y valida el certificado del servidor mediante `MYSQL_ATTR_SSL_CA` y `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT`.
 3. Configurar `APP_URL` con la URL HTTPS asignada por Render. Generar una clave con `php artisan key:generate --show` y copiarla al campo `APP_KEY` de Render; el parámetro `--show` no modifica el `.env` local. No reutilizar la clave local.
 4. Completar las cuatro variables `BOOTSTRAP_ADMIN_*` con el nombre, usuario, correo y contraseña segura del primer Administrador. El inicio del servicio ejecuta las migraciones y carga los catálogos iniciales. La cuenta se crea solo si todavía no existe.
 5. Después del primer inicio exitoso, quitar juntas las variables `BOOTSTRAP_ADMIN_*` del panel de Render. No se restablece la contraseña de un administrador existente.
