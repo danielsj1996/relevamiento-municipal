@@ -1,0 +1,414 @@
+# PROYECTO: PLATAFORMA DE RELEVAMIENTO VECINAL – BANDA DEL RÍO SALÍ
+
+## 1. Descripción general
+Desarrollar una aplicación web denominada provisionalmente **"Relevamiento Vecinal – Banda del Río Salí"**.
+
+El objetivo es crear una plataforma pública de participación ciudadana donde los vecinos del municipio de Banda del Río Salí, Tucumán, Argentina, puedan informar problemáticas de sus barrios, expresar necesidades y proponer soluciones.
+
+La información recopilada será utilizada para generar estadísticas, informes y análisis que permitan conocer las principales necesidades de las distintas localidades y barrios del municipio.
+
+Inicialmente, el sistema será administrado por una persona o un pequeño equipo de trabajo. En una segunda etapa podría presentarse como herramienta de diagnóstico y relevamiento ante las autoridades municipales.
+
+El sistema debe tener una arquitectura escalable que permita incorporar nuevas funcionalidades sin tener que reconstruir toda la aplicación.
+
+## 2. Tecnologías
+Utilizar las siguientes tecnologías:
+
+- Backend: Laravel + PHP.
+- Base de datos: MySQL.
+- Frontend: HTML5, CSS3, JavaScript.
+- Framework visual: Bootstrap 5.
+- Gráficos estadísticos: Chart.js.
+- Mapas interactivos: Leaflet + OpenStreetMap.
+- Entorno local: Laragon.
+- Editor: Visual Studio Code.
+- Control de versiones: Git.
+Utilizar una arquitectura MVC y las convenciones propias de Laravel.
+
+## 3. Estructura general del sistema
+La aplicación tendrá dos sectores principales:
+
+### A. Portal público
+Accesible para cualquier persona, sin necesidad de registrarse.
+
+Secciones:
+
+- Página de inicio.
+- Presentación del proyecto.
+- Formulario de participación vecinal.
+- Consulta de estadísticas públicas.
+- Información sobre el funcionamiento del sistema.
+- Preguntas frecuentes.
+
+### B. Panel administrativo
+Acceso restringido mediante autenticación.
+
+Funcionalidades:
+
+- Dashboard general.
+- Administración de participaciones.
+- Gestión de problemáticas.
+- Gestión de propuestas.
+- Administración de localidades.
+- Administración de barrios.
+- Administración de categorías.
+- Seguimiento de registros.
+- Generación de informes.
+- Exportación de estadísticas.
+
+## 4. Formulario público de participación
+El formulario debe permitir cuatro modalidades:
+
+1. Informar una problemática.
+2. Expresar una necesidad.
+3. Proponer una solución.
+4. Informar una problemática y proponer una solución.
+
+### Datos de ubicación
+
+- Localidad.
+- Barrio.
+- Dirección o referencia.
+- Ubicación geográfica opcional mediante mapa.
+El selector de barrios debe depender de la localidad seleccionada.
+
+### Categorías iniciales
+Crear las siguientes categorías:
+
+- Alumbrado público.
+- Calles y pavimentación.
+- Baches y mantenimiento vial.
+- Recolección de residuos.
+- Agua potable.
+- Cloacas.
+- Inundaciones y desagües.
+- Transporte público.
+- Seguridad y prevención.
+- Salud.
+- Educación.
+- Espacios verdes.
+- Arbolado público.
+- Limpieza urbana.
+- Obras públicas.
+- Empleo.
+- Otros.
+Las categorías deben poder administrarse desde el panel.
+
+### Información de la problemática
+
+- Título.
+- Descripción detallada.
+- Antigüedad del problema.
+- Frecuencia.
+- Cantidad aproximada de personas afectadas.
+- Nivel de urgencia percibido por el vecino.
+
+### Propuesta de solución
+
+- Descripción de la solución sugerida.
+- Prioridad que el vecino considera que debería tener.
+- Observaciones adicionales.
+
+### Archivos adjuntos
+Permitir fotografías opcionales con validación de formato, tamaño y seguridad.
+
+### Datos personales opcionales
+
+- Nombre y apellido.
+- Teléfono.
+- Correo electrónico.
+No solicitar DNI obligatoriamente.
+
+Los datos personales deben almacenarse de forma separada de la información utilizada para estadísticas.
+
+Nunca mostrar información personal en el portal público ni en los informes estadísticos.
+
+El sistema debe incluir información de privacidad y consentimiento cuando se proporcionen datos personales.
+
+## 5. Localidades y barrios
+Crear tablas independientes para localidades y barrios.
+
+Cada barrio debe estar asociado a una localidad.
+
+Los registros territoriales deben poder administrarse desde el panel administrativo.
+
+No inventar ni asumir que un barrio pertenece al municipio sin verificarlo.
+
+Preparar un seeder inicial para cargar las localidades y barrios que sean posteriormente validados.
+
+## 6. Base de datos
+Diseñar una base de datos relacional normalizada.
+
+Tablas iniciales:
+
+- usuarios
+- localidades
+- barrios
+- categorias
+- participaciones
+- problematicas
+- propuestas
+- datos_contacto
+- adjuntos
+- estados
+- historial_estados
+
+### Relaciones principales
+
+- Una localidad contiene muchos barrios.
+- Una localidad puede tener muchas participaciones.
+- Un barrio puede tener muchas participaciones.
+- Una categoría puede clasificar muchas participaciones.
+- Una participación puede contener una problemática.
+- Una participación puede contener una propuesta.
+- Una participación puede tener datos de contacto opcionales.
+- Una participación puede contener varios archivos adjuntos.
+- Una participación puede tener un historial de estados.
+Una participación puede contener una problemática, una propuesta o ambas.
+
+Generar las migraciones, modelos, relaciones Eloquent, controladores y validaciones correspondientes.
+
+## 7. Panel administrativo
+Crear un panel moderno, intuitivo y adaptable a computadoras, tablets y celulares.
+
+### Dashboard
+Mostrar indicadores:
+
+- Total de participaciones.
+- Total de problemáticas.
+- Total de propuestas.
+- Cantidad de localidades con participación.
+- Cantidad de barrios con participación.
+- Categorías más mencionadas.
+- Participaciones recientes.
+
+### Gráficos
+Utilizar Chart.js para mostrar:
+
+- Problemáticas por categoría.
+- Participaciones por localidad.
+- Participaciones por barrio.
+- Evolución mensual.
+- Problemáticas frente a propuestas.
+- Distribución de prioridades.
+
+### Filtros
+Permitir filtrar por:
+
+- Fecha.
+- Localidad.
+- Barrio.
+- Categoría.
+- Tipo de participación.
+- Estado.
+
+### Gestión de participaciones
+El administrador debe poder:
+
+- Visualizar los registros.
+- Consultar el detalle.
+- Filtrar y buscar.
+- Modificar el estado.
+- Agregar observaciones internas.
+- Consultar el historial.
+- Exportar información.
+Estados iniciales:
+
+- Recibido.
+- En análisis.
+- Derivado.
+- En seguimiento.
+- Finalizado.
+- Desestimado.
+Los cambios de estado deben registrar fecha y usuario responsable.
+
+## 8. Estadísticas e informes
+Crear una sección específica para consultar estadísticas.
+
+Debe permitir generar informes por período, localidad, barrio y categoría.
+
+Incluir:
+
+- Ranking de problemáticas.
+- Barrios con mayor cantidad de reportes.
+- Necesidades más frecuentes.
+- Propuestas de solución más mencionadas.
+- Evolución temporal.
+- Comparación territorial.
+Permitir exportar resultados a Excel y PDF.
+
+Los informes deben excluir datos personales.
+
+IMPORTANTE: Las estadísticas deben identificarse como datos de participación voluntaria. No presentarlas como una representación estadística de toda la población del municipio.
+
+## 9. Mapa interactivo
+Incorporar Leaflet y OpenStreetMap.
+
+Permitir:
+
+- Visualizar ubicaciones de las problemáticas.
+- Filtrar por categoría.
+- Filtrar por localidad y barrio.
+- Mostrar concentraciones de problemas.
+- Incorporar un mapa de calor en una etapa posterior.
+No publicar ubicaciones exactas que permitan identificar domicilios particulares o personas.
+
+## 10. Seguridad y privacidad
+Implementar:
+
+- Autenticación administrativa.
+- Middleware de protección de rutas.
+- Validaciones del lado servidor.
+- Protección CSRF.
+- Control de permisos.
+- Validación de archivos.
+- Protección contra inyección SQL mediante Eloquent.
+- Limitación de solicitudes para evitar spam.
+- Separación de datos personales y estadísticos.
+- Registro de modificaciones administrativas.
+No permitir que un visitante acceda a funcionalidades administrativas.
+
+Evitar duplicaciones automáticas y envíos masivos abusivos sin bloquear injustificadamente la participación legítima.
+
+## 11. Diseño visual
+Crear una interfaz moderna, profesional, clara y accesible.
+
+Características:
+
+- Diseño responsive.
+- Bootstrap 5.
+- Navegación sencilla.
+- Formularios intuitivos.
+- Tarjetas estadísticas.
+- Gráficos claros.
+- Iconografía consistente.
+- Buena experiencia en celulares.
+La identidad visual debe transmitir participación ciudadana, transparencia y cercanía.
+
+Evitar una estética excesivamente partidaria o asociada a una agrupación política.
+
+## 12. Organización del desarrollo
+Desarrollar el proyecto por etapas:
+
+ETAPA 1:
+
+- Crear proyecto Laravel.
+- Configurar MySQL.
+- Crear estructura inicial.
+- Configurar autenticación administrativa.
+ETAPA 2:
+
+- Crear migraciones.
+- Crear modelos.
+- Configurar relaciones.
+- Cargar datos iniciales.
+ETAPA 3:
+
+- Diseñar portal público.
+- Desarrollar formulario.
+- Implementar validaciones.
+- Guardar participaciones.
+ETAPA 4:
+
+- Desarrollar panel administrativo.
+- Crear listado y detalle de participaciones.
+- Incorporar filtros.
+- Implementar seguimiento.
+ETAPA 5:
+
+- Desarrollar dashboard.
+- Incorporar Chart.js.
+- Crear estadísticas.
+- Implementar exportaciones.
+ETAPA 6:
+
+- Incorporar mapas.
+- Mejorar seguridad.
+- Realizar pruebas.
+- Preparar despliegue.
+
+ETAPA 7: OPERACIÓN Y ADMINISTRACIÓN
+
+- Administrar localidades, barrios y categorías desde el panel, conservando los registros históricos al desactivarlos.
+- Incorporar tres roles: Administrador (acceso total), Operador (gestiona participaciones, sin datos personales ni administración de catálogos/usuarios) y Consulta (solo dashboard y mapa agregados).
+- Proteger rutas, datos personales y acciones según los permisos de cada rol.
+
+ETAPA 8: NOTIFICACIONES Y SEGUIMIENTO CIUDADANO
+
+- Notificar al equipo administrativo sobre nuevas participaciones y cambios de estado.
+- Entregar un código privado para que cada vecino consulte el estado de su participación sin exponer datos personales.
+- Configurar y probar el envío de correos con un proveedor SMTP.
+
+ETAPA 9: CALIDAD Y ANÁLISIS AVANZADO
+
+- Detectar posibles participaciones duplicadas para revisión manual, sin descartar aportes automáticamente.
+- Evaluar exportaciones XLSX nativas además del CSV compatible con Excel.
+- Incorporar un mapa de calor únicamente con agregación y umbrales que protejan la privacidad.
+
+ETAPA 10: PILOTO Y PUESTA EN PRODUCCIÓN
+
+- Probar el recorrido completo en computadoras y celulares, y corregir problemas de accesibilidad y usabilidad.
+- Configurar dominio, HTTPS, correo productivo, monitoreo y copias de seguridad.
+- Realizar una prueba piloto controlada y verificar la restauración de los datos antes de ampliar el uso.
+
+## 13. Forma de trabajo
+IMPORTANTE:
+
+No generar todo el sistema de una sola vez.
+
+Trabajar de manera incremental, completando y probando cada etapa antes de comenzar la siguiente.
+
+Antes de crear o modificar archivos:
+
+1. Explicar brevemente qué se va a implementar.
+2. Indicar qué archivos se crearán o modificarán.
+3. Proporcionar el código completo de los archivos cuando corresponda.
+4. Explicar cómo probar la funcionalidad.
+5. Corregir los errores antes de avanzar.
+No reemplazar código existente sin revisar primero su contenido.
+
+Mantener coherencia en nombres de tablas, modelos, rutas y controladores.
+
+No utilizar datos ficticios como si fueran estadísticas reales.
+
+No inventar localidades ni barrios.
+
+Priorizar código limpio, mantenible, seguro y escalable.
+
+## 14. Primer objetivo
+Comenzar exclusivamente por la ETAPA 1.
+
+Primero verificar que el entorno de desarrollo esté preparado, crear el proyecto Laravel, configurar la conexión MySQL y comprobar que la aplicación funcione correctamente en Laragon.
+
+No avanzar a las siguientes etapas hasta completar y verificar la primera.
+
+El objetivo final es obtener una plataforma funcional de relevamiento vecinal para Banda del Río Salí que permita transformar las inquietudes y propuestas de los ciudadanos en información organizada, medible y útil para el análisis de las necesidades del municipio.
+
+## Preparación para despliegue (Etapa 6)
+
+Antes de publicar la aplicación:
+
+1. Usar PHP 8.2 o superior, MySQL y Node.js compatibles con las dependencias del proyecto.
+2. Configurar las variables de entorno en el servidor; no copiar ni versionar el `.env` local. Generar una clave propia con `php artisan key:generate`.
+3. Configurar `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` con HTTPS, las credenciales de MySQL y un proveedor SMTP real. No dejar `MAIL_MAILER=log` si se necesitan correos de recuperación.
+4. En HTTPS, habilitar `SESSION_SECURE_COOKIE=true`. Mantener el directorio `storage/app/private` fuera del acceso público y limitar sus permisos al usuario del proceso PHP.
+5. Instalar dependencias y compilar assets con `composer install --no-dev --optimize-autoloader`, `npm ci` y `npm run build`.
+6. Ejecutar `php artisan migrate --force` y `php artisan optimize`. Comprobar que `/up` responda correctamente y que las rutas administrativas requieran autenticación.
+7. Configurar HTTPS en el proxy/servidor web, permisos de escritura para `storage` y `bootstrap/cache`, registros y copias de seguridad periódicas de la base de datos y de los adjuntos privados. Probar la restauración de esas copias.
+8. Revisar el procedimiento de actualización y reversión antes de cada despliegue. No ejecutar seeds de prueba sobre datos de producción.
+
+El mapa administrativo requiere autenticación. Las coordenadas se guardan con precisión reducida, se agrupan en el visor y nunca se agregan a estadísticas públicas. El mapa base carga mosaicos de OpenStreetMap desde el navegador y muestra su atribución.
+
+## Demostración externa temporal desde Laragon
+
+El `DocumentRoot` de Apache debe apuntar a `G:/proyectos/relevamiento-municipal/public`, nunca a la raíz del proyecto. El archivo `public/.htaccess` define `index.php` como índice, deshabilita el listado de directorios y envía las rutas de Laravel al front controller. En Laragon, comprobar que el VirtualHost tenga `AllowOverride All` y que `mod_rewrite` esté habilitado; luego reiniciar Apache.
+
+Antes de compartir el sitio:
+
+1. Compilar los recursos con `npm ci` y `npm run build`.
+2. En `.env`, configurar `APP_ENV=production`, `APP_DEBUG=false` y `APP_URL` con el dominio público. No compartir ni copiar el `.env` a repositorios.
+3. Usar una base de datos de demostración aislada, sin participaciones ni datos personales reales, y verificar que las cuentas administrativas tengan contraseñas seguras.
+4. Para acceso desde Internet, además del firewall de Windows, configurar el reenvío del puerto en el router y confirmar que el proveedor permita conexiones entrantes (sin CGNAT). Usar HTTPS antes de permitir inicios de sesión o carga de datos; HTTP transmite credenciales sin cifrado.
+5. Si solo se necesita una presentación temporal, preferir un túnel HTTPS autenticado y apagarlo al terminar, en lugar de dejar expuesto el servidor de desarrollo.
+
+El puerto abierto en el firewall por sí solo no configura Apache, el router ni HTTPS. No usar `php artisan serve` ni la configuración de desarrollo como despliegue público permanente.

@@ -1,0 +1,72 @@
+<?php
+
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ParticipacionPublicaController;
+use App\Http\Controllers\Admin\AdminCatalogoController;
+use App\Http\Controllers\Admin\AdminUsuarioController;
+use App\Http\Controllers\Admin\ParticipacionAdminController;
+use App\Http\Controllers\Admin\MapaController;
+use App\Http\Controllers\Admin\ReportesController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return view('portal.inicio');
+})->name('inicio');
+
+Route::view('/proyecto', 'portal.proyecto')->name('proyecto');
+Route::get('/estadisticas', [ReportesController::class, 'publicas'])->name('estadisticas');
+Route::view('/como-funciona', 'portal.como-funciona')->name('como-funciona');
+Route::view('/preguntas-frecuentes', 'portal.faq')->name('faq');
+
+Route::middleware('throttle:10,1')->group(function () {
+    Route::get('/participar', [ParticipacionPublicaController::class, 'create'])->name('participar');
+    Route::post('/participar', [ParticipacionPublicaController::class, 'store'])->name('participar.store');
+});
+
+Route::get('/barrios-por-localidad', [ParticipacionPublicaController::class, 'barrios'])
+    ->middleware('throttle:30,1')
+    ->name('barrios.por-localidad');
+
+Route::get('/dashboard', [ReportesController::class, 'dashboard'])
+    ->middleware(['auth', 'role:administrador,operador,consulta'])
+    ->name('dashboard');
+
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware('role:administrador')->group(function () {
+        Route::get('/catalogos', [AdminCatalogoController::class, 'index'])->name('catalogos.index');
+        Route::post('/catalogos/localidades', [AdminCatalogoController::class, 'storeLocalidad'])->name('catalogos.localidades.store');
+        Route::patch('/catalogos/localidades/{localidad}', [AdminCatalogoController::class, 'updateLocalidad'])->name('catalogos.localidades.update');
+        Route::patch('/catalogos/localidades/{localidad}/estado', [AdminCatalogoController::class, 'toggleLocalidad'])->name('catalogos.localidades.estado');
+        Route::post('/catalogos/barrios', [AdminCatalogoController::class, 'storeBarrio'])->name('catalogos.barrios.store');
+        Route::patch('/catalogos/barrios/{barrio}', [AdminCatalogoController::class, 'updateBarrio'])->name('catalogos.barrios.update');
+        Route::patch('/catalogos/barrios/{barrio}/estado', [AdminCatalogoController::class, 'toggleBarrio'])->name('catalogos.barrios.estado');
+        Route::post('/catalogos/categorias', [AdminCatalogoController::class, 'storeCategoria'])->name('catalogos.categorias.store');
+        Route::patch('/catalogos/categorias/{categoria}', [AdminCatalogoController::class, 'updateCategoria'])->name('catalogos.categorias.update');
+        Route::patch('/catalogos/categorias/{categoria}/estado', [AdminCatalogoController::class, 'toggleCategoria'])->name('catalogos.categorias.estado');
+        Route::get('/usuarios', [AdminUsuarioController::class, 'index'])->name('usuarios.index');
+        Route::post('/usuarios', [AdminUsuarioController::class, 'store'])->name('usuarios.store');
+        Route::patch('/usuarios/{user}/rol', [AdminUsuarioController::class, 'updateRole'])->name('usuarios.rol');
+    });
+
+    Route::middleware('role:administrador,operador,consulta')->group(function () {
+        Route::get('/mapa', [MapaController::class, 'index'])->name('mapa');
+        Route::get('/reportes/excel', [ReportesController::class, 'excel'])->name('reportes.excel');
+        Route::get('/reportes/pdf', [ReportesController::class, 'pdf'])->name('reportes.pdf');
+    });
+
+    Route::middleware('role:administrador,operador')->group(function () {
+        Route::get('/participaciones', [ParticipacionAdminController::class, 'index'])->name('participaciones.index');
+        Route::get('/participaciones/{participacion}', [ParticipacionAdminController::class, 'show'])->name('participaciones.show');
+        Route::patch('/participaciones/{participacion}/estado', [ParticipacionAdminController::class, 'actualizarEstado'])->name('participaciones.estado');
+        Route::patch('/participaciones/{participacion}/observaciones', [ParticipacionAdminController::class, 'actualizarObservaciones'])->name('participaciones.observaciones');
+        Route::get('/adjuntos/{adjunto}/descargar', [ParticipacionAdminController::class, 'descargarAdjunto'])->name('adjuntos.descargar');
+    });
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+require __DIR__.'/auth.php';

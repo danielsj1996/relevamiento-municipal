@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreParticipacionRequest;
+use App\Models\Adjunto;
+use App\Models\Barrio;
+use App\Models\Categoria;
+use App\Models\Estado;
+use App\Models\Localidad;
+use App\Models\Participacion;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class ParticipacionPublicaController extends Controller
+{
+    public function create(): View
+    {
+        return view('portal.participar', [
+            'localidades' => Localidad::where('activa', true)->with([
+                'barrios' => fn ($query) => $query->where('activo', true)->orderBy('nombre'),
+            ])->orderBy('nombre')->get(),
+            'categorias' => Categoria::where('activa', true)->orderBy('nombre')->get(),
+        ]);
+    }
+
+    public function barrios(Request $request): JsonResponse
+    {
+        $localidadId = $request->integer('localidad_id');
+
+        $barrios = Barrio::where('localidad_id', $localidadId)
+            ->where('activo', true)
+            ->orderBy('nombre')
+            ->get(['id', 'nombre']);
+
+        return response()->json($barrios);
+    }
+
+    public function store(StoreParticipacionRequest $request): RedirectResponse
+    {
+        $cacheKey = 'participacion:'.$request->validated('huella_envio').':'.$request->ip();
+        if (!Cache::add($cacheKey, true, now()->addSeconds(30))) {
+            throw ValidationException::withMessages([
+                'huella_envio' => 'La participación ya fue registrada o fue enviada varias veces demasiado pronto.',
+            ]);
+        }
+
+        $barrio = Barrio::with('localidad')
+            ->whereKey($request->validated('barrio_id'))
+            ->where('activo', true)
+            ->firstOrFail();
+
+        if ((int) $barrio->localidad_id !== (int) $request->validated('localidad_id')) {
+            throw ValidationException::withMessages([
+                'barrio_id' => 'El barrio seleccionado no pertenece a la localidad indicada.',
+            ]);
+        }
+
+        $estado = Estado::where('nombre', 'Recibido')->firstOrFail();
+        $ipHash = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
+
+        try {
+            $participacion = DB::transaction(function () use ($request, $barrio, $estado, $ipHash) {
+                $participacion = Participacion::create([
+                    'modalidad' => $request->validated('modalidad'),
+                    'localidad_id' => $request->validated('localidad_id'),
+                    'barrio_id' => $barrio->id,
+                    'categoria_id' => $request->validated('categoria_id'),
+                    'estado_id' => $estado->id,
+                    'direccion_referencia' => $request->validated('direccion_referencia'),
+                    'latitud' => $request->filled('latitud')
+                        ? round((float) $request->validated('latitud'), 3)
+                        : null,
+                    'longitud' => $request->filled('longitud')
+                        ? round((float) $request->validated('longitud'), 3)
+                        : null,
+                    'ip_hash' => $ipHash,
+                    'huella_envio' => $request->validated('huella_envio'),
+                    'recibida_at' => now(),
+                ]);
+
+                $modalidad = $request->validated('modalidad');
+                $incluyeProblematica = in_array($modalidad, ['problematica', 'necesidad', 'problematica_y_propuesta'], true);
+                $incluyePropuesta = in_array($modalidad, ['propuesta', 'problematica_y_propuesta'], true);
+
+                if ($incluyeProblematica) {
+                    $participacion->problematica()->create([
+                        'titulo' => $modalidad === 'problematica_y_propuesta'
+                            ? $request->validated('titulo')
+                            : $request->validated('titulo'),
+                        'descripcion' => $request->validated('descripcion_problematica'),
+                        'antiguedad' => $request->validated('antiguedad'),
+                        'frecuencia' => $request->validated('frecuencia'),
+                        'cantidad_personas_afectadas' => $request->validated('cantidad_personas_afectadas'),
+                        'nivel_urgencia' => $request->validated('nivel_urgencia'),
+                    ]);
+                }
+
+                if ($incluyePropuesta) {
+                    $participacion->propuesta()->create([
+                        'descripcion' => $request->validated('descripcion_propuesta'),
+                        'prioridad' => $request->validated('prioridad'),
+                        'observaciones' => $request->validated('observaciones_propuesta'),
+                    ]);
+                }
+
+                if ($request->filled('nombre_apellido') || $request->filled('telefono') || $request->filled('email')) {
+                    $participacion->datosContacto()->create([
+                        'nombre_apellido' => $request->validated('nombre_apellido'),
+                        'telefono' => $request->validated('telefono'),
+                        'email' => $request->validated('email'),
+                        'consentimiento_otorgado_at' => now(),
+                    ]);
+                }
+
+                $participacion->historialEstados()->create([
+                    'estado_id' => $estado->id,
+                    'registrado_at' => now(),
+                ]);
+
+                foreach ($request->file('adjuntos', []) as $archivo) {
+                    $ruta = $archivo->store('participaciones/'.$participacion->id, 'local');
+                    $participacion->adjuntos()->create([
+                        'nombre_original' => $archivo->getClientOriginalName(),
+                        'ruta' => $ruta,
+                        'mime_type' => $archivo->getMimeType(),
+                        'tamano' => $archivo->getSize(),
+                        'hash_archivo' => hash_file('sha256', $archivo->getRealPath()) ?: null,
+                    ]);
+                }
+
+                return $participacion;
+            });
+        } catch (\Throwable $exception) {
+            Cache::forget($cacheKey);
+            throw $exception;
+        }
+
+        return redirect()
+            ->route('participar')
+            ->with('participacion_recibida', 'Tu participación fue registrada correctamente.');
+    }
+}

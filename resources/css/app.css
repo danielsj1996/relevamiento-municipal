@@ -1,0 +1,92 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.home-hero {
+    background:
+        radial-gradient(circle at 85% 20%, rgba(116, 196, 255, .26), transparent 28%),
+        linear-gradient(135deg, #f3f8ff 0%, #fff 58%, #e9f5ff 100%);
+}
+
+.home-eyebrow {
+    display: inline-block;
+    color: #0d6efd;
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.home-hero-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(13, 110, 253, .12);
+    border-radius: 1.5rem;
+    background: #fff;
+    padding: 2rem;
+}
+
+.home-hero-mark {
+    position: absolute;
+    top: -1.6rem;
+    right: 1.5rem;
+    color: rgba(13, 110, 253, .1);
+    font-size: 11rem;
+    font-weight: 300;
+    line-height: 1;
+}
+
+.home-hero-card > *:not(.home-hero-mark) {
+    position: relative;
+}
+
+.home-pill {
+    border-radius: 99px;
+    background: #edf5ff;
+    color: #164a84;
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .45rem .75rem;
+}
+
+.home-step-card {
+    border: 1px solid #e8edf4;
+    border-radius: 1rem;
+    background: #fff;
+    padding: 1.5rem;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.home-step-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 1rem 2rem rgba(23, 55, 92, .08);
+}
+
+.home-step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    background: #eaf3ff;
+    color: #0d6efd;
+    font-weight: 800;
+}
+
+.home-privacy-card {
+    border: 1px solid #dce9f8;
+    border-radius: 1.25rem;
+    background: linear-gradient(110deg, #f5f9ff, #fff);
+}
+
+.location-map {
+    min-height: 320px;
+    overflow: hidden;
+}
+
+.admin-map {
+    min-height: 480px;
+}

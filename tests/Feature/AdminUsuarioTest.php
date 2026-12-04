@@ -1,0 +1,80 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\HistorialRol;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AdminUsuarioTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_administrator_can_create_a_user_with_a_role_and_audit_entry(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMINISTRADOR]);
+
+        $this->actingAs($admin)
+            ->post('/admin/usuarios', [
+                'name' => 'Usuario de consulta',
+                'username' => 'consulta-prueba',
+                'email' => 'consulta@example.com',
+                'password' => 'StrongPassword123!',
+                'password_confirmation' => 'StrongPassword123!',
+                'role' => User::ROLE_CONSULTA,
+                'confirmar_email' => '1',
+            ])
+            ->assertRedirect('/admin/usuarios');
+
+        $usuario = User::where('username', 'consulta-prueba')->firstOrFail();
+        $this->assertSame(User::ROLE_CONSULTA, $usuario->role);
+        $this->assertNotNull($usuario->email_verified_at);
+        $this->assertNotSame('StrongPassword123!', $usuario->password);
+        $this->assertDatabaseHas('historial_roles', [
+            'usuario_id' => $usuario->id,
+            'actor_id' => $admin->id,
+            'rol_anterior' => null,
+            'rol_nuevo' => User::ROLE_CONSULTA,
+        ]);
+    }
+
+    public function test_role_changes_are_audited_and_an_administrator_cannot_demote_themself(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMINISTRADOR]);
+        $operator = User::factory()->create(['role' => User::ROLE_OPERADOR]);
+
+        $this->actingAs($admin)
+            ->patch('/admin/usuarios/'.$operator->id.'/rol', ['role' => User::ROLE_CONSULTA])
+            ->assertRedirect('/admin/usuarios');
+
+        $this->assertDatabaseHas('historial_roles', [
+            'usuario_id' => $operator->id,
+            'actor_id' => $admin->id,
+            'rol_anterior' => User::ROLE_OPERADOR,
+            'rol_nuevo' => User::ROLE_CONSULTA,
+        ]);
+
+        $this->from('/admin/usuarios')
+            ->actingAs($admin)
+            ->patch('/admin/usuarios/'.$admin->id.'/rol', ['role' => User::ROLE_OPERADOR])
+            ->assertRedirect('/admin/usuarios')
+            ->assertSessionHasErrors('role');
+
+        $this->assertSame(User::ROLE_ADMINISTRADOR, $admin->fresh()->role);
+    }
+
+    public function test_only_administrators_can_manage_user_roles(): void
+    {
+        $operator = User::factory()->create(['role' => User::ROLE_OPERADOR]);
+        $otherUser = User::factory()->create(['role' => User::ROLE_CONSULTA]);
+
+        $this->actingAs($operator)
+            ->get('/admin/usuarios')
+            ->assertForbidden();
+
+        $this->actingAs($operator)
+            ->patch('/admin/usuarios/'.$otherUser->id.'/rol', ['role' => User::ROLE_OPERADOR])
+            ->assertForbidden();
+    }
+}
