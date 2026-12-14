@@ -9,11 +9,15 @@ use App\Models\Categoria;
 use App\Models\Estado;
 use App\Models\Localidad;
 use App\Models\Participacion;
+use App\Models\User;
+use App\Notifications\NuevaParticipacionNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -23,6 +27,7 @@ class ParticipacionPublicaController extends Controller
     public function create(): View
     {
         return view('portal.participar', [
+            'categoriaSeleccionada' => old('categoria_id', request()->integer('categoria_id')),
             'localidades' => Localidad::where('activa', true)->with([
                 'barrios' => fn ($query) => $query->where('activo', true)->orderBy('nombre'),
             ])->orderBy('nombre')->get(),
@@ -82,6 +87,7 @@ class ParticipacionPublicaController extends Controller
                         : null,
                     'ip_hash' => $ipHash,
                     'huella_envio' => $request->validated('huella_envio'),
+                    'codigo_seguimiento' => Str::upper(Str::random(12)),
                     'recibida_at' => now(),
                 ]);
 
@@ -142,8 +148,54 @@ class ParticipacionPublicaController extends Controller
             throw $exception;
         }
 
+        $administrativos = User::query()
+            ->whereIn('role', [User::ROLE_ADMINISTRADOR, User::ROLE_OPERADOR])
+            ->get();
+        Notification::send($administrativos, new NuevaParticipacionNotification($participacion));
+
         return redirect()
             ->route('participar')
-            ->with('participacion_recibida', 'Tu participación fue registrada correctamente.');
+            ->with('participacion_recibida', 'Tu participación fue registrada correctamente.')
+            ->with('codigo_seguimiento', $participacion->codigo_seguimiento);
+    }
+
+    public function consultarSeguimiento(): View
+    {
+        return view('portal.consultar-seguimiento');
+    }
+
+    public function buscarSeguimiento(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'codigo_seguimiento' => ['required', 'string', 'size:12'],
+        ]);
+
+        $codigo = Str::upper(trim($datos['codigo_seguimiento']));
+
+        abort_unless(
+            Participacion::where('codigo_seguimiento', $codigo)->exists(),
+            404,
+        );
+
+        return redirect()->route('seguimiento', $codigo);
+    }
+
+    public function seguimiento(string $codigo): View
+    {
+        $participacion = Participacion::query()
+            ->with([
+                'estado',
+                'historialEstados' => fn ($query) => $query->orderByDesc('registrado_at'),
+                'historialEstados.estado',
+                'localidad',
+                'barrio',
+                'categoria',
+                'problematica',
+                'propuesta',
+            ])
+            ->where('codigo_seguimiento', $codigo)
+            ->firstOrFail();
+
+        return view('portal.seguimiento', ['participacion' => $participacion]);
     }
 }

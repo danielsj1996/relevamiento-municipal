@@ -13,8 +13,8 @@ class CategoriaSeeder extends Seeder
     public function run(): void
     {
         $categorias = [
-            'Alumbrado público', 'Calles y pavimentación',
-            'Baches y mantenimiento vial', 'Recolección de residuos',
+            'Alumbrado público', 'Baches y mantenimiento vial',
+            'Recolección de residuos',
             'Agua potable', 'Cloacas', 'Inundaciones y desagües',
             'Transporte público', 'Seguridad y prevención', 'Salud',
             'Educación', 'Espacios verdes', 'Arbolado público',

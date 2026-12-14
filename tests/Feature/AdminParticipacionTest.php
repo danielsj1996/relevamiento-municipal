@@ -8,7 +8,9 @@ use App\Models\Estado;
 use App\Models\Localidad;
 use App\Models\Participacion;
 use App\Models\User;
+use App\Notifications\CambioEstadoParticipacion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class AdminParticipacionTest extends TestCase
@@ -23,6 +25,7 @@ class AdminParticipacionTest extends TestCase
 
     public function test_admin_can_filter_view_and_change_state(): void
     {
+        Notification::fake();
         $this->seed();
         $admin = User::factory()->create();
 
@@ -48,6 +51,10 @@ class AdminParticipacionTest extends TestCase
         $participacion->problematica()->create([
             'titulo' => 'Problema administrativo de prueba',
             'descripcion' => 'Descripción administrativa',
+        ]);
+        $participacion->datosContacto()->create([
+            'email' => 'vecino@example.com',
+            'consentimiento_otorgado_at' => now(),
         ]);
 
         $this->actingAs($admin)
@@ -78,5 +85,9 @@ class AdminParticipacionTest extends TestCase
             'usuario_id' => $admin->id,
             'observaciones' => 'Se inició el análisis.',
         ]);
+        Notification::assertSentOnDemand(
+            CambioEstadoParticipacion::class,
+            fn ($notification, $channels, $notifiable) => $notifiable->routes['mail'] === 'vecino@example.com'
+        );
     }
 }

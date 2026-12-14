@@ -28,7 +28,7 @@
                             <div><dt class="text-gray-500">Localidad</dt><dd>{{ $participacion->localidad?->nombre }}</dd></div>
                             <div><dt class="text-gray-500">Barrio</dt><dd>{{ $participacion->barrio?->nombre }}</dd></div>
                             <div><dt class="text-gray-500">Categoría</dt><dd>{{ $participacion->categoria?->nombre }}</dd></div>
-                            <div><dt class="text-gray-500">Estado</dt><dd>{{ $participacion->estado?->nombre }}</dd></div>
+                            <div><dt class="text-gray-500">Estado</dt><dd class="mt-1"><x-status-badge :status="$participacion->estado?->nombre ?? 'Sin estado'" /></dd></div>
                             <div class="md:col-span-2"><dt class="text-gray-500">Dirección o referencia</dt><dd>{{ $participacion->direccion_referencia ?: 'No indicada' }}</dd></div>
                         </dl>
                     </div>
@@ -107,7 +107,7 @@
                         <div class="space-y-4">
                             @forelse($participacion->historialEstados->sortByDesc('registrado_at') as $historial)
                                 <div class="text-sm border-l-2 border-blue-500 pl-3">
-                                    <div class="font-medium">{{ $historial->estado?->nombre }}</div>
+                                    <div class="font-medium"><x-status-badge :status="$historial->estado?->nombre ?? 'Sin estado'" /></div>
                                     <div class="text-gray-500">{{ $historial->registrado_at->format('d/m/Y H:i') }} · {{ $historial->usuario?->name ?: 'Sistema' }}</div>
                                     @if($historial->observaciones)<div class="mt-1 whitespace-pre-line">{{ $historial->observaciones }}</div>@endif
                                 </div>

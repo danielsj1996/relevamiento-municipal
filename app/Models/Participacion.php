@@ -15,7 +15,7 @@ class Participacion extends Model
     protected $fillable = [
         'modalidad', 'localidad_id', 'barrio_id', 'categoria_id', 'estado_id',
         'direccion_referencia', 'latitud', 'longitud', 'observaciones_administrativas',
-        'ip_hash', 'huella_envio', 'recibida_at',
+        'ip_hash', 'huella_envio', 'codigo_seguimiento', 'recibida_at',
     ];
 
     protected function casts(): array

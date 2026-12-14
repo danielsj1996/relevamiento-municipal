@@ -1,12 +1,12 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ParticipacionPublicaController;
 use App\Http\Controllers\Admin\AdminCatalogoController;
 use App\Http\Controllers\Admin\AdminUsuarioController;
-use App\Http\Controllers\Admin\ParticipacionAdminController;
 use App\Http\Controllers\Admin\MapaController;
+use App\Http\Controllers\Admin\ParticipacionAdminController;
 use App\Http\Controllers\Admin\ReportesController;
+use App\Http\Controllers\ParticipacionPublicaController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -22,6 +22,18 @@ Route::middleware('throttle:10,1')->group(function () {
     Route::get('/participar', [ParticipacionPublicaController::class, 'create'])->name('participar');
     Route::post('/participar', [ParticipacionPublicaController::class, 'store'])->name('participar.store');
 });
+
+Route::get('/seguimiento', [ParticipacionPublicaController::class, 'consultarSeguimiento'])
+    ->middleware('throttle:30,1')
+    ->name('seguimiento.consultar');
+
+Route::post('/seguimiento', [ParticipacionPublicaController::class, 'buscarSeguimiento'])
+    ->middleware('throttle:10,1')
+    ->name('seguimiento.buscar');
+
+Route::get('/seguimiento/{codigo}', [ParticipacionPublicaController::class, 'seguimiento'])
+    ->middleware('throttle:30,1')
+    ->name('seguimiento');
 
 Route::get('/barrios-por-localidad', [ParticipacionPublicaController::class, 'barrios'])
     ->middleware('throttle:30,1')

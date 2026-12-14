@@ -399,6 +399,36 @@ Antes de publicar la aplicación:
 
 El mapa administrativo requiere autenticación. Las coordenadas se guardan con precisión reducida, se agrupan en el visor y nunca se agregan a estadísticas públicas. El mapa base carga mosaicos de OpenStreetMap desde el navegador y muestra su atribución.
 
+## Estado actual del proyecto
+
+El proyecto cuenta ya con estas etapas operativas:
+
+- Portal público organizado en portada con ilustración, participación con categorías dinámicas y página de funcionamiento con pasos y privacidad.
+- Formulario completo con modalidades, territorio, categorías, ubicación aproximada, archivos, datos personales opcionales y consentimiento.
+- Separación de datos personales, problemáticas, propuestas y adjuntos.
+- Base de datos migrada, catálogos iniciales y roles Administrador, Operador y Consulta.
+- Panel administrativo para participantes, estados, observaciones internas e historial de cambios.
+- Dashboard con filtros, indicadores, gráficos, mapa privado y exportaciones Excel/PDF.
+- Usuario inicial configurable mediante variables de arranque.
+- Entorno Docker local con MariaDB aislada y despliegue preparado para GitHub + Render + Layerbase.
+- Códigos privados de seguimiento ciudadano y consulta pública sin exponer datos personales.
+- Notificaciones internas persistentes y correo opcional al vecino cuando cambia el estado.
+
+## Próximas funcionalidades
+
+Prioridad definida: Etapa 8, Notificaciones y seguimiento ciudadano.
+
+- Configurar un proveedor SMTP real para producción y probar recuperación de usuario/contraseña.
+- Permitir que el equipo seleccione qué estados producen correo público.
+- Agregar notificaciones por correo al equipo administrativo para nuevas participaciones.
+- Mostrar notificaciones internas pendientes y marcarlas como leídas.
+- Agregar plantillas personalizables para los mensajes públicos.
+
+Después de completar y validar la Etapa 8:
+
+- Etapa 9: detección manual de posibles duplicados, exportación XLSX nativa y mapa de calor agregado.
+- Etapa 10: pruebas de piloto, accesibilidad móvil, dominio propio, monitoreo, respaldos y restauración.
+
 ## Demostración externa temporal desde Laragon
 
 El `DocumentRoot` de Apache debe apuntar a `G:/proyectos/relevamiento-municipal/public`, nunca a la raíz del proyecto. El archivo `public/.htaccess` define `index.php` como índice, deshabilita el listado de directorios y envía las rutas de Laravel al front controller. En Laragon, comprobar que el VirtualHost tenga `AllowOverride All` y que `mod_rewrite` esté habilitado; luego reiniciar Apache.

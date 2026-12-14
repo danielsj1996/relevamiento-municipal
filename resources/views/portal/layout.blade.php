@@ -8,7 +8,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm portal-navbar">
         <div class="container">
             <a class="navbar-brand fw-bold" href="{{ route('inicio') }}">Relevamiento Vecinal</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-label="Abrir menú">
@@ -17,17 +17,21 @@
             <div class="collapse navbar-collapse" id="menuPrincipal">
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                     <li class="nav-item"><a class="nav-link" href="{{ route('proyecto') }}">Proyecto</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('participar') }}">Participar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('seguimiento.consultar') }}">Consultar seguimiento</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('estadisticas') }}">Estadísticas</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('como-funciona') }}">Cómo funciona</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('faq') }}">Preguntas frecuentes</a></li>
                 </ul>
             </div>
-            @auth
-                <a class="btn btn-light btn-sm ms-2" href="{{ route('admin.participaciones.index') }}">Panel administrativo</a>
-            @else
-                <a class="btn btn-outline-light btn-sm ms-2" href="{{ route('login') }}">Acceso administrativo</a>
-            @endauth
+            <div class="portal-navbar-actions d-flex align-items-center gap-2 ms-lg-2">
+                <a class="btn btn-outline-light btn-sm" href="{{ route('inicio') }}">Inicio</a>
+                <a class="btn btn-outline-light btn-sm" href="{{ route('participar') }}">Participar</a>
+                @auth
+                    <a class="btn btn-light btn-sm" href="{{ route('admin.participaciones.index') }}">Panel administrativo</a>
+                @else
+                    <a class="btn btn-outline-light btn-sm" href="{{ route('login') }}">Acceso administrativo</a>
+                @endauth
+            </div>
         </div>
     </nav>
 

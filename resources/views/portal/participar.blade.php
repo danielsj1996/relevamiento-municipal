@@ -3,17 +3,33 @@
 @section('content')
 <div class="container py-5">
     <div class="row justify-content-center">
-        <div class="col-lg-9">
+        <div class="col-12">
             <h1 class="mb-2">Participación vecinal</h1>
-            <p class="text-secondary">Los datos personales son opcionales y permanecen separados de la información estadística.</p>
+            <p class="text-secondary">Contanos qué necesita tu barrio o qué te gustaría mejorar. Participar es voluntario y tus datos personales son opcionales.</p>
 
             @if (session('participacion_recibida'))
-                <div class="alert alert-success">{{ session('participacion_recibida') }}</div>
+                <div class="alert alert-success">
+                    {{ session('participacion_recibida') }}
+                    @if(session('codigo_seguimiento'))
+                        <div class="mt-2">
+                            <strong>Guardá tu código privado de seguimiento:</strong>
+                            <code class="fs-5">{{ session('codigo_seguimiento') }}</code>
+                            <br>
+                            <a href="{{ route('seguimiento', session('codigo_seguimiento')) }}">Consultar el estado de esta participación</a>
+                        </div>
+                    @endif
+                </div>
             @endif
             @if ($errors->any())
                 <div class="alert alert-danger"><strong>Revisá los datos:</strong><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
             @endif
 
+            @include('portal.partials.categorias', ['categoriaSeleccionada' => $categoriaSeleccionada])
+
+            @if ($categoriaSeleccionada || old('categoria_id') || $errors->any())
+                <div class="row justify-content-center">
+                    <div class="col-lg-9" id="formulario-participacion">
+                        <h2 class="h3 mb-4">Completá tu participación</h2>
             @if ($localidades->isEmpty())
                 <div class="alert alert-warning">El formulario estará disponible para enviar cuando se carguen localidades y barrios validados.</div>
             @else
@@ -51,7 +67,7 @@
                             <label class="form-label" for="categoria_id">Categoría</label>
                             <select class="form-select" name="categoria_id" id="categoria_id" required>
                                 <option value="">Seleccione...</option>
-                                @foreach ($categorias as $categoria)<option value="{{ $categoria->id }}" @selected((string) old('categoria_id') === (string) $categoria->id)>{{ $categoria->nombre }}</option>@endforeach
+                                @foreach ($categorias as $categoria)<option value="{{ $categoria->id }}" @selected((string) old('categoria_id', $categoriaSeleccionada) === (string) $categoria->id)>{{ $categoria->nombre }}</option>@endforeach
                             </select>
                         </div>
                         <div class="col-md-12"><label class="form-label" for="direccion_referencia">Dirección o referencia</label><input class="form-control" name="direccion_referencia" id="direccion_referencia" maxlength="255" value="{{ old('direccion_referencia') }}"></div>
@@ -111,6 +127,9 @@
 
                 <button class="btn btn-primary btn-lg" type="submit">Enviar participación</button>
             </form>
+            @endif
+                    </div>
+                </div>
             @endif
         </div>
     </div>

@@ -84,7 +84,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-sm">{{ $participacion->localidad?->nombre }}<br><span class="text-gray-500">{{ $participacion->barrio?->nombre }}</span></td>
                                 <td class="px-4 py-3 text-sm">{{ $participacion->categoria?->nombre }}</td>
-                                <td class="px-4 py-3 text-sm">{{ $participacion->estado?->nombre }}</td>
+                                <td class="px-4 py-3 text-sm"><x-status-badge :status="$participacion->estado?->nombre ?? 'Sin estado'" /></td>
                                 <td class="px-4 py-3 text-right"><a class="text-blue-700 font-medium" href="{{ route('admin.participaciones.show', $participacion) }}">Ver detalle</a></td>
                             </tr>
                         @empty

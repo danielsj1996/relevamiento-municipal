@@ -11,9 +11,12 @@ use App\Models\Estado;
 use App\Models\Localidad;
 use App\Models\Participacion;
 use App\Models\User;
+use App\Notifications\CambioEstadoParticipacion;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -103,6 +106,9 @@ class ParticipacionAdminController extends Controller
     public function actualizarEstado(UpdateParticipacionEstadoRequest $request, Participacion $participacion): RedirectResponse
     {
         $datos = $request->validated();
+        $estadoAnteriorNombre = $participacion->estado?->nombre ?? 'Sin estado';
+        $estadoAnteriorId = $participacion->estado_id;
+        $estadoNuevo = Estado::findOrFail($datos['estado_id']);
 
         DB::transaction(function () use ($participacion, $datos, $request) {
             $estadoAnterior = $participacion->estado_id;
@@ -125,6 +131,29 @@ class ParticipacionAdminController extends Controller
                 ]);
             }
         });
+
+        if ((int) $estadoAnteriorId !== (int) $datos['estado_id']) {
+            $participacion->load('datosContacto');
+
+            if (!$participacion->codigo_seguimiento) {
+                do {
+                    $codigo = Str::upper(Str::random(12));
+                } while (Participacion::where('codigo_seguimiento', $codigo)->exists());
+
+                $participacion->update(['codigo_seguimiento' => $codigo]);
+            }
+
+            $email = $participacion->datosContacto?->email;
+
+            if ($email) {
+                Notification::route('mail', $email)
+                    ->notify(new CambioEstadoParticipacion(
+                        $participacion,
+                        $estadoAnteriorNombre,
+                        $estadoNuevo->nombre,
+                    ));
+            }
+        }
 
         return redirect()
             ->route('admin.participaciones.show', $participacion)
