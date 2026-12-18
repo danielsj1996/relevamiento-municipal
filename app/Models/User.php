@@ -37,6 +37,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'is_superadmin',
     ];
 
     /**
@@ -59,6 +60,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_superadmin' => 'boolean',
         ];
     }
 
@@ -70,6 +72,11 @@ class User extends Authenticatable
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    public function isSuperadmin(): bool
+    {
+        return (bool) $this->is_superadmin;
     }
 
     public function cambiosRol()

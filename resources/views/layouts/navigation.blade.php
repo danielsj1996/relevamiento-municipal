@@ -38,6 +38,11 @@
                             Usuarios
                         </x-nav-link>
                     @endif
+                    @if(Auth::user()->isSuperadmin())
+                        <x-nav-link :href="route('superadmin.tenants.index')" :active="request()->routeIs('superadmin.*')">
+                            Organizaciones
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -113,6 +118,11 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.usuarios.index')" :active="request()->routeIs('admin.usuarios.*')">
                     Usuarios
+                </x-responsive-nav-link>
+            @endif
+            @if(Auth::user()->isSuperadmin())
+                <x-responsive-nav-link :href="route('superadmin.tenants.index')" :active="request()->routeIs('superadmin.*')">
+                    Organizaciones
                 </x-responsive-nav-link>
             @endif
         </div>

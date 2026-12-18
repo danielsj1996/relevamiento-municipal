@@ -15,7 +15,7 @@ class CategoriaSeeder extends Seeder
         $categorias = [
             'Alumbrado público', 'Baches y mantenimiento vial',
             'Recolección de residuos',
-            'Agua potable', 'Cloacas', 'Inundaciones y desagües',
+            'Agua potable', 'Saneamiento', 'Inundaciones y desagües',
             'Transporte público', 'Seguridad y prevención', 'Salud',
             'Educación', 'Espacios verdes', 'Arbolado público',
             'Limpieza urbana', 'Obras públicas', 'Empleo', 'Otros',

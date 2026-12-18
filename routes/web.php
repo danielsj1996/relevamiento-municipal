@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ParticipacionAdminController;
 use App\Http\Controllers\Admin\ReportesController;
 use App\Http\Controllers\ParticipacionPublicaController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Superadmin\TenantController as SuperadminTenantController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -83,6 +84,16 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::patch('/participaciones/{participacion}/observaciones', [ParticipacionAdminController::class, 'actualizarObservaciones'])->name('participaciones.observaciones');
         Route::get('/adjuntos/{adjunto}/descargar', [ParticipacionAdminController::class, 'descargarAdjunto'])->name('adjuntos.descargar');
     });
+});
+
+Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+    Route::get('/organizaciones', [SuperadminTenantController::class, 'index'])->name('tenants.index');
+    Route::get('/organizaciones/nueva', [SuperadminTenantController::class, 'create'])->name('tenants.create');
+    Route::post('/organizaciones', [SuperadminTenantController::class, 'store'])->name('tenants.store');
+    Route::get('/organizaciones/{tenant}', [SuperadminTenantController::class, 'show'])->name('tenants.show');
+    Route::patch('/organizaciones/{tenant}/estado', [SuperadminTenantController::class, 'toggle'])->name('tenants.toggle');
+    Route::post('/organizaciones/{tenant}/dominios', [SuperadminTenantController::class, 'storeDomain'])->name('tenants.domains.store');
+    Route::put('/organizaciones/{tenant}/localidades', [SuperadminTenantController::class, 'syncLocalidades'])->name('tenants.localidades.sync');
 });
 
 Route::middleware('auth')->group(function () {

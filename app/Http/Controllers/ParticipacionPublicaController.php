@@ -150,14 +150,18 @@ class ParticipacionPublicaController extends Controller
             throw $exception;
         }
 
-        $administrativos = User::query()
-            ->whereIn('role', [User::ROLE_ADMINISTRADOR, User::ROLE_OPERADOR])
-            ->get();
-        Notification::send($administrativos, new NuevaParticipacionNotification($participacion));
+        try {
+            $administrativos = User::query()
+                ->whereIn('role', [User::ROLE_ADMINISTRADOR, User::ROLE_OPERADOR])
+                ->get();
+            Notification::send($administrativos, new NuevaParticipacionNotification($participacion));
 
-        if ($request->filled('email')) {
-            Notification::route('mail', $request->validated('email'))
-                ->notify(new ConfirmacionParticipacionCiudadano($participacion));
+            if ($request->filled('email')) {
+                Notification::route('mail', $request->validated('email'))
+                    ->notify(new ConfirmacionParticipacionCiudadano($participacion));
+            }
+        } catch (\Throwable $exception) {
+            report($exception);
         }
 
         return redirect()
