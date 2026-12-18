@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function ajustarModalidad() {
-        const problemaIncluido = ['problematica', 'problematica_y_propuesta'].includes(modalidad.value);
+        const problemaIncluido = ['problematica', 'necesidad', 'problematica_y_propuesta'].includes(modalidad.value);
         const propuestaIncluida = ['propuesta', 'problematica_y_propuesta'].includes(modalidad.value);
         problema.classList.toggle('d-none', !problemaIncluido);
         propuesta.classList.toggle('d-none', !propuestaIncluida);

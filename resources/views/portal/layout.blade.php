@@ -1,16 +1,32 @@
+@php
+    $tenant = app(\App\Support\TenantContext::class)->tenant();
+    $tenantSettings = $tenant?->settings;
+    $publicName = $tenantSettings?->public_name ?: config('app.name', 'Relevamiento Vecinal');
+    $primaryColor = $tenantSettings?->primary_color ?: '#174b65';
+    $secondaryColor = $tenantSettings?->secondary_color ?: '#28a6a6';
+@endphp
 <!doctype html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', config('app.name'))</title>
+    <title>@yield('title', $publicName)</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        :root {
+            --bs-primary: {{ $primaryColor }};
+            --tenant-secondary: {{ $secondaryColor }};
+        }
+        .portal-navbar.bg-primary {
+            background-color: {{ $primaryColor }} !important;
+        }
+    </style>
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm portal-navbar">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="{{ route('inicio') }}">Relevamiento Vecinal</a>
+            <a class="navbar-brand fw-bold" href="{{ route('inicio') }}">{{ $publicName }}</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-label="Abrir menú">
                 <span class="navbar-toggler-icon"></span>
             </button>

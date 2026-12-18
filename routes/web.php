@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\MapaController;
 use App\Http\Controllers\Admin\NotificacionAdminController;
 use App\Http\Controllers\Admin\ParticipacionAdminController;
 use App\Http\Controllers\Admin\ReportesController;
+use App\Http\Controllers\Admin\TenantSettingController;
 use App\Http\Controllers\ParticipacionPublicaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\TenantController as SuperadminTenantController;
@@ -69,6 +70,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('/usuarios', [AdminUsuarioController::class, 'index'])->name('usuarios.index');
         Route::post('/usuarios', [AdminUsuarioController::class, 'store'])->name('usuarios.store');
         Route::patch('/usuarios/{user}/rol', [AdminUsuarioController::class, 'updateRole'])->name('usuarios.rol');
+        Route::get('/apariencia', [TenantSettingController::class, 'edit'])->name('apariencia.edit');
+        Route::patch('/apariencia', [TenantSettingController::class, 'update'])->name('apariencia.update');
     });
 
     Route::middleware('role:administrador,operador,consulta')->group(function () {

@@ -30,7 +30,7 @@
                     str_contains($nombre, 'bache') => 'baches-y-pavimentacion',
                     str_contains($nombre, 'recolección'), str_contains($nombre, 'residuo') => 'recoleccion-de-residuos',
                     str_contains($nombre, 'limpieza') => 'limpieza-urbana',
-                    str_contains($nombre, 'saneamiento'), str_contains($nombre, 'cloaca') => 'cloacas',
+                    str_contains($nombre, 'saneamiento'), str_contains($nombre, 'cloaca') => 'saneamiento',
                     str_contains($nombre, 'agua') => 'agua-potable',
                     str_contains($nombre, 'inundac'), str_contains($nombre, 'desagüe') => 'inundaciones-y-desagues',
                     str_contains($nombre, 'transporte') => 'transporte-publico',

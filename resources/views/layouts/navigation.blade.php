@@ -6,42 +6,46 @@
             <div class="flex">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
+                    <a href="{{ Auth::user()->isSuperadmin() ? route('superadmin.tenants.index') : route('dashboard') }}">
                         <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
                     </a>
                 </div>
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        Panel
-                    </x-nav-link>
-                    @unless(Auth::user()->hasRole(\App\Models\User::ROLE_CONSULTA))
-                        <x-nav-link :href="route('admin.participaciones.index')" :active="request()->routeIs('admin.participaciones.*')">
-                            Participaciones
-                        </x-nav-link>
-                    @endunless
-                    <x-nav-link :href="route('admin.mapa')" :active="request()->routeIs('admin.mapa')">
-                        Mapa territorial
-                    </x-nav-link>
-                    <x-nav-link :href="route('admin.notificaciones.index')" :active="request()->routeIs('admin.notificaciones.*')">
-                        Notificaciones
-                        @if($unreadNotificationsCount)
-                            <span class="ms-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationsCount }}</span>
-                        @endif
-                    </x-nav-link>
-                    @if(Auth::user()->hasRole(\App\Models\User::ROLE_ADMINISTRADOR))
-                        <x-nav-link :href="route('admin.catalogos.index')" :active="request()->routeIs('admin.catalogos.*')">
-                            Catálogos
-                        </x-nav-link>
-                        <x-nav-link :href="route('admin.usuarios.index')" :active="request()->routeIs('admin.usuarios.*')">
-                            Usuarios
-                        </x-nav-link>
-                    @endif
                     @if(Auth::user()->isSuperadmin())
                         <x-nav-link :href="route('superadmin.tenants.index')" :active="request()->routeIs('superadmin.*')">
                             Organizaciones
                         </x-nav-link>
+                    @else
+                        <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
+                            Panel
+                        </x-nav-link>
+                        @unless(Auth::user()->hasRole(\App\Models\User::ROLE_CONSULTA))
+                            <x-nav-link :href="route('admin.participaciones.index')" :active="request()->routeIs('admin.participaciones.*')">
+                                Participaciones
+                            </x-nav-link>
+                        @endunless
+                        <x-nav-link :href="route('admin.mapa')" :active="request()->routeIs('admin.mapa')">
+                            Mapa territorial
+                        </x-nav-link>
+                        <x-nav-link :href="route('admin.notificaciones.index')" :active="request()->routeIs('admin.notificaciones.*')">
+                            Notificaciones
+                            @if($unreadNotificationsCount)
+                                <span class="ms-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationsCount }}</span>
+                            @endif
+                        </x-nav-link>
+                        @if(Auth::user()->hasRole(\App\Models\User::ROLE_ADMINISTRADOR))
+                            <x-nav-link :href="route('admin.catalogos.index')" :active="request()->routeIs('admin.catalogos.*')">
+                                Catálogos
+                            </x-nav-link>
+                            <x-nav-link :href="route('admin.usuarios.index')" :active="request()->routeIs('admin.usuarios.*')">
+                                Usuarios
+                            </x-nav-link>
+                            <x-nav-link :href="route('admin.apariencia.edit')" :active="request()->routeIs('admin.apariencia.*')">
+                                Apariencia
+                            </x-nav-link>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -95,35 +99,39 @@
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                Panel
-            </x-responsive-nav-link>
-            @unless(Auth::user()->hasRole(\App\Models\User::ROLE_CONSULTA))
-                <x-responsive-nav-link :href="route('admin.participaciones.index')" :active="request()->routeIs('admin.participaciones.*')">
-                    Participaciones
-                </x-responsive-nav-link>
-            @endunless
-            <x-responsive-nav-link :href="route('admin.mapa')" :active="request()->routeIs('admin.mapa')">
-                Mapa territorial
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('admin.notificaciones.index')" :active="request()->routeIs('admin.notificaciones.*')">
-                Notificaciones
-                @if($unreadNotificationsCount)
-                    <span class="ms-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationsCount }}</span>
-                @endif
-            </x-responsive-nav-link>
-            @if(Auth::user()->hasRole(\App\Models\User::ROLE_ADMINISTRADOR))
-                <x-responsive-nav-link :href="route('admin.catalogos.index')" :active="request()->routeIs('admin.catalogos.*')">
-                    Catálogos
-                </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('admin.usuarios.index')" :active="request()->routeIs('admin.usuarios.*')">
-                    Usuarios
-                </x-responsive-nav-link>
-            @endif
             @if(Auth::user()->isSuperadmin())
                 <x-responsive-nav-link :href="route('superadmin.tenants.index')" :active="request()->routeIs('superadmin.*')">
                     Organizaciones
                 </x-responsive-nav-link>
+            @else
+                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
+                    Panel
+                </x-responsive-nav-link>
+                @unless(Auth::user()->hasRole(\App\Models\User::ROLE_CONSULTA))
+                    <x-responsive-nav-link :href="route('admin.participaciones.index')" :active="request()->routeIs('admin.participaciones.*')">
+                        Participaciones
+                    </x-responsive-nav-link>
+                @endunless
+                <x-responsive-nav-link :href="route('admin.mapa')" :active="request()->routeIs('admin.mapa')">
+                    Mapa territorial
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.notificaciones.index')" :active="request()->routeIs('admin.notificaciones.*')">
+                    Notificaciones
+                    @if($unreadNotificationsCount)
+                        <span class="ms-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationsCount }}</span>
+                    @endif
+                </x-responsive-nav-link>
+                @if(Auth::user()->hasRole(\App\Models\User::ROLE_ADMINISTRADOR))
+                    <x-responsive-nav-link :href="route('admin.catalogos.index')" :active="request()->routeIs('admin.catalogos.*')">
+                        Catálogos
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('admin.usuarios.index')" :active="request()->routeIs('admin.usuarios.*')">
+                        Usuarios
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('admin.apariencia.edit')" :active="request()->routeIs('admin.apariencia.*')">
+                        Apariencia
+                    </x-responsive-nav-link>
+                @endif
             @endif
         </div>
 

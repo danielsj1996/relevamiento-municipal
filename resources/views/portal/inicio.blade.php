@@ -1,15 +1,24 @@
 @extends('portal.layout')
 
-@section('title', 'Relevamiento Vecinal - Banda del Río Salí')
+@php
+    $tenant = app(\App\Support\TenantContext::class)->tenant();
+    $tenantSettings = $tenant?->settings;
+    $publicName = $tenantSettings?->public_name ?: 'Relevamiento Vecinal';
+    $institutionName = $tenantSettings?->institution_name ?: ($tenant?->name ?: 'Banda del Río Salí');
+    $welcomeText = $tenantSettings?->welcome_text ?: 'Tu barrio tiene mucho que pedir.';
+    $descriptionText = $tenantSettings?->description ?: 'Contanos qué necesita tu zona. Tu participación ayuda a hacer visibles las ideas y necesidades de nuestra ciudad.';
+@endphp
+
+@section('title', $publicName.' - '.$institutionName)
 
 @section('content')
 <section class="home-hero">
     <div class="container home-hero-inner">
         <div class="row align-items-center g-5">
             <div class="col-lg-5">
-                <span class="home-eyebrow"><span class="home-eyebrow-dot"></span>Banda del Río Salí · Tucumán</span>
-                <h1 class="home-title mt-3">Tu barrio tiene mucho <span>que pedir.</span></h1>
-                <p class="home-lead mt-3">Contanos qué necesita tu zona. Tu participación ayuda a hacer visibles las ideas y necesidades de nuestra ciudad.</p>
+                <span class="home-eyebrow"><span class="home-eyebrow-dot"></span>{{ $institutionName }}</span>
+                <h1 class="home-title mt-3">{{ $welcomeText }}</h1>
+                <p class="home-lead mt-3">{{ $descriptionText }}</p>
                 <div class="d-flex flex-wrap gap-3 mt-4">
                     <a href="{{ route('participar') }}" class="btn btn-primary btn-lg home-primary-button">Quiero participar <span aria-hidden="true">→</span></a>
                     <a href="{{ route('como-funciona') }}" class="btn btn-outline-primary btn-lg home-secondary-button">Cómo funciona</a>
