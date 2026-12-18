@@ -10,7 +10,9 @@ use App\Models\Estado;
 use App\Models\Localidad;
 use App\Models\Participacion;
 use App\Models\User;
+use App\Notifications\ConfirmacionParticipacionCiudadano;
 use App\Notifications\NuevaParticipacionNotification;
+use App\Services\AdjuntoStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +49,7 @@ class ParticipacionPublicaController extends Controller
         return response()->json($barrios);
     }
 
-    public function store(StoreParticipacionRequest $request): RedirectResponse
+    public function store(StoreParticipacionRequest $request, AdjuntoStorageService $adjuntoStorage): RedirectResponse
     {
         $cacheKey = 'participacion:'.$request->validated('huella_envio').':'.$request->ip();
         if (!Cache::add($cacheKey, true, now()->addSeconds(30))) {
@@ -71,7 +73,7 @@ class ParticipacionPublicaController extends Controller
         $ipHash = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
 
         try {
-            $participacion = DB::transaction(function () use ($request, $barrio, $estado, $ipHash) {
+            $participacion = DB::transaction(function () use ($request, $barrio, $estado, $ipHash, $adjuntoStorage) {
                 $participacion = Participacion::create([
                     'modalidad' => $request->validated('modalidad'),
                     'localidad_id' => $request->validated('localidad_id'),
@@ -131,13 +133,13 @@ class ParticipacionPublicaController extends Controller
                 ]);
 
                 foreach ($request->file('adjuntos', []) as $archivo) {
-                    $ruta = $archivo->store('participaciones/'.$participacion->id, 'local');
+                    $stored = $adjuntoStorage->storeSanitizedImage($archivo, $participacion->id);
                     $participacion->adjuntos()->create([
                         'nombre_original' => $archivo->getClientOriginalName(),
-                        'ruta' => $ruta,
-                        'mime_type' => $archivo->getMimeType(),
-                        'tamano' => $archivo->getSize(),
-                        'hash_archivo' => hash_file('sha256', $archivo->getRealPath()) ?: null,
+                        'ruta' => $stored['ruta'],
+                        'mime_type' => $stored['mime_type'],
+                        'tamano' => $stored['tamano'],
+                        'hash_archivo' => $stored['hash_archivo'],
                     ]);
                 }
 
@@ -152,6 +154,11 @@ class ParticipacionPublicaController extends Controller
             ->whereIn('role', [User::ROLE_ADMINISTRADOR, User::ROLE_OPERADOR])
             ->get();
         Notification::send($administrativos, new NuevaParticipacionNotification($participacion));
+
+        if ($request->filled('email')) {
+            Notification::route('mail', $request->validated('email'))
+                ->notify(new ConfirmacionParticipacionCiudadano($participacion));
+        }
 
         return redirect()
             ->route('participar')

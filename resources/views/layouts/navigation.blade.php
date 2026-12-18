@@ -1,4 +1,5 @@
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
+    @php($unreadNotificationsCount = Auth::user()->unreadNotifications()->count())
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
@@ -13,7 +14,7 @@
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        {{ __('Dashboard') }}
+                        Panel
                     </x-nav-link>
                     @unless(Auth::user()->hasRole(\App\Models\User::ROLE_CONSULTA))
                         <x-nav-link :href="route('admin.participaciones.index')" :active="request()->routeIs('admin.participaciones.*')">
@@ -22,6 +23,12 @@
                     @endunless
                     <x-nav-link :href="route('admin.mapa')" :active="request()->routeIs('admin.mapa')">
                         Mapa territorial
+                    </x-nav-link>
+                    <x-nav-link :href="route('admin.notificaciones.index')" :active="request()->routeIs('admin.notificaciones.*')">
+                        Notificaciones
+                        @if($unreadNotificationsCount)
+                            <span class="ms-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationsCount }}</span>
+                        @endif
                     </x-nav-link>
                     @if(Auth::user()->hasRole(\App\Models\User::ROLE_ADMINISTRADOR))
                         <x-nav-link :href="route('admin.catalogos.index')" :active="request()->routeIs('admin.catalogos.*')">
@@ -51,7 +58,7 @@
 
                     <x-slot name="content">
                         <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
+                            Perfil
                         </x-dropdown-link>
 
                         <!-- Authentication -->
@@ -61,7 +68,7 @@
                             <x-dropdown-link :href="route('logout')"
                                     onclick="event.preventDefault();
                                                 this.closest('form').submit();">
-                                {{ __('Log Out') }}
+                                Cerrar sesión
                             </x-dropdown-link>
                         </form>
                     </x-slot>
@@ -84,7 +91,7 @@
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
+                Panel
             </x-responsive-nav-link>
             @unless(Auth::user()->hasRole(\App\Models\User::ROLE_CONSULTA))
                 <x-responsive-nav-link :href="route('admin.participaciones.index')" :active="request()->routeIs('admin.participaciones.*')">
@@ -93,6 +100,12 @@
             @endunless
             <x-responsive-nav-link :href="route('admin.mapa')" :active="request()->routeIs('admin.mapa')">
                 Mapa territorial
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('admin.notificaciones.index')" :active="request()->routeIs('admin.notificaciones.*')">
+                Notificaciones
+                @if($unreadNotificationsCount)
+                    <span class="ms-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationsCount }}</span>
+                @endif
             </x-responsive-nav-link>
             @if(Auth::user()->hasRole(\App\Models\User::ROLE_ADMINISTRADOR))
                 <x-responsive-nav-link :href="route('admin.catalogos.index')" :active="request()->routeIs('admin.catalogos.*')">
@@ -113,7 +126,7 @@
 
             <div class="mt-3 space-y-1">
                 <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('Profile') }}
+                    Perfil
                 </x-responsive-nav-link>
 
                 <!-- Authentication -->
@@ -123,7 +136,7 @@
                     <x-responsive-nav-link :href="route('logout')"
                             onclick="event.preventDefault();
                                         this.closest('form').submit();">
-                        {{ __('Log Out') }}
+                        Cerrar sesión
                     </x-responsive-nav-link>
                 </form>
             </div>

@@ -7,6 +7,7 @@ use App\Models\Barrio;
 use App\Models\Categoria;
 use App\Models\Localidad;
 use App\Models\Participacion;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -15,8 +16,14 @@ class MapaController extends Controller
 {
     public function index(Request $request): View
     {
+        $tenantId = app(TenantContext::class)->tenantId();
+
         $filters = $request->validate([
-            'localidad_id' => ['nullable', 'integer', 'exists:localidades,id'],
+            'localidad_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('tenant_localidades', 'localidad_id')->where('tenant_id', $tenantId),
+            ],
             'barrio_id' => [
                 'nullable',
                 'integer',
@@ -24,9 +31,20 @@ class MapaController extends Controller
                     if ($request->filled('localidad_id') && is_numeric($request->input('localidad_id'))) {
                         $query->where('localidad_id', $request->input('localidad_id'));
                     }
+
+                    $query->whereExists(function ($subquery) {
+                        $subquery->selectRaw('1')
+                            ->from('tenant_localidades')
+                            ->whereColumn('tenant_localidades.localidad_id', 'barrios.localidad_id')
+                            ->where('tenant_localidades.tenant_id', app(TenantContext::class)->tenantId());
+                    });
                 }),
             ],
-            'categoria_id' => ['nullable', 'integer', 'exists:categorias,id'],
+            'categoria_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('categorias', 'id')->where('tenant_id', $tenantId),
+            ],
         ], [
             'barrio_id.exists' => 'El barrio seleccionado no pertenece a la localidad elegida.',
         ]);

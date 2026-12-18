@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
+use Database\Factories\ParticipacionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Participacion extends Model
 {
-    /** @use HasFactory<\Database\Factories\ParticipacionFactory> */
-    use HasFactory;
+    /** @use HasFactory<ParticipacionFactory> */
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'participaciones';
 
@@ -27,13 +29,48 @@ class Participacion extends Model
         ];
     }
 
-    public function localidad() { return $this->belongsTo(Localidad::class); }
-    public function barrio() { return $this->belongsTo(Barrio::class); }
-    public function categoria() { return $this->belongsTo(Categoria::class); }
-    public function estado() { return $this->belongsTo(Estado::class); }
-    public function problematica() { return $this->hasOne(Problematica::class); }
-    public function propuesta() { return $this->hasOne(Propuesta::class); }
-    public function datosContacto() { return $this->hasOne(DatoContacto::class); }
-    public function adjuntos() { return $this->hasMany(Adjunto::class); }
-    public function historialEstados() { return $this->hasMany(HistorialEstado::class); }
+    public function localidad()
+    {
+        return $this->belongsTo(Localidad::class);
+    }
+
+    public function barrio()
+    {
+        return $this->belongsTo(Barrio::class);
+    }
+
+    public function categoria()
+    {
+        return $this->belongsTo(Categoria::class);
+    }
+
+    public function estado()
+    {
+        return $this->belongsTo(Estado::class);
+    }
+
+    public function problematica()
+    {
+        return $this->hasOne(Problematica::class);
+    }
+
+    public function propuesta()
+    {
+        return $this->hasOne(Propuesta::class);
+    }
+
+    public function datosContacto()
+    {
+        return $this->hasOne(DatoContacto::class);
+    }
+
+    public function adjuntos()
+    {
+        return $this->hasMany(Adjunto::class);
+    }
+
+    public function historialEstados()
+    {
+        return $this->hasMany(HistorialEstado::class);
+    }
 }

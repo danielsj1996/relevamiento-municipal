@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
 class HistorialRol extends Model
 {
+    use BelongsToTenant;
+
     protected $table = 'historial_roles';
 
     protected $fillable = [

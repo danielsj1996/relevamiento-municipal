@@ -9,7 +9,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                     <div>
                         <label class="block text-sm font-medium mb-1" for="buscar">Buscar</label>
-                        <input class="w-full rounded border-gray-300" id="buscar" name="buscar" value="{{ request('buscar') }}" placeholder="Título, descripción o referencia">
+                        <input class="w-full rounded border-gray-300" id="buscar" name="buscar" value="{{ request('buscar') }}" placeholder="Código, título, descripción o referencia">
                     </div>
                     <div>
                         <label class="block text-sm font-medium mb-1" for="desde">Desde</label>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Barrio;
 use App\Models\Categoria;
 use App\Models\Localidad;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -47,7 +48,7 @@ class AdminCatalogoController extends Controller
 
     public function toggleLocalidad(Localidad $localidad): RedirectResponse
     {
-        $localidad->update(['activa' => !$localidad->activa]);
+        $localidad->update(['activa' => ! $localidad->activa]);
 
         return $this->catalogoActualizado($localidad->activa
             ? 'La localidad fue habilitada.'
@@ -56,8 +57,15 @@ class AdminCatalogoController extends Controller
 
     public function storeBarrio(Request $request): RedirectResponse
     {
+        $tenantId = app(TenantContext::class)->tenantId();
+
         $datos = $request->validate([
-            'localidad_id' => ['required', 'integer', Rule::exists('localidades', 'id')->where('activa', true)],
+            'localidad_id' => [
+                'required',
+                'integer',
+                Rule::exists('localidades', 'id')->where('activa', true),
+                Rule::exists('tenant_localidades', 'localidad_id')->where('tenant_id', $tenantId),
+            ],
             'nombre' => [
                 'required',
                 'string',
@@ -91,7 +99,7 @@ class AdminCatalogoController extends Controller
 
     public function toggleBarrio(Barrio $barrio): RedirectResponse
     {
-        $barrio->update(['activo' => !$barrio->activo]);
+        $barrio->update(['activo' => ! $barrio->activo]);
 
         return $this->catalogoActualizado($barrio->activo
             ? 'El barrio fue habilitado.'
@@ -100,8 +108,15 @@ class AdminCatalogoController extends Controller
 
     public function storeCategoria(Request $request): RedirectResponse
     {
+        $tenantId = app(TenantContext::class)->tenantId();
+
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:255', 'unique:categorias,nombre'],
+            'nombre' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('categorias', 'nombre')->where('tenant_id', $tenantId),
+            ],
             'descripcion' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -112,8 +127,17 @@ class AdminCatalogoController extends Controller
 
     public function updateCategoria(Request $request, Categoria $categoria): RedirectResponse
     {
+        $tenantId = app(TenantContext::class)->tenantId();
+
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:255', Rule::unique('categorias', 'nombre')->ignore($categoria->id)],
+            'nombre' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('categorias', 'nombre')
+                    ->where('tenant_id', $tenantId)
+                    ->ignore($categoria->id),
+            ],
             'descripcion' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -124,7 +148,7 @@ class AdminCatalogoController extends Controller
 
     public function toggleCategoria(Categoria $categoria): RedirectResponse
     {
-        $categoria->update(['activa' => !$categoria->activa]);
+        $categoria->update(['activa' => ! $categoria->activa]);
 
         return $this->catalogoActualizado($categoria->activa
             ? 'La categoría fue habilitada.'

@@ -70,7 +70,13 @@
                                 @foreach ($categorias as $categoria)<option value="{{ $categoria->id }}" @selected((string) old('categoria_id', $categoriaSeleccionada) === (string) $categoria->id)>{{ $categoria->nombre }}</option>@endforeach
                             </select>
                         </div>
-                        <div class="col-md-12"><label class="form-label" for="direccion_referencia">Dirección o referencia</label><input class="form-control" name="direccion_referencia" id="direccion_referencia" maxlength="255" value="{{ old('direccion_referencia') }}"></div>
+                        <div class="col-md-12">
+                            <label class="form-label" for="direccion_referencia">Dirección o referencia</label>
+                            <div class="input-group">
+                                <input class="form-control" name="direccion_referencia" id="direccion_referencia" maxlength="255" value="{{ old('direccion_referencia') }}" placeholder="Ej. Av. San Martín 450">
+                                <button class="btn btn-outline-primary" type="button" id="search-location">Ubicar en el mapa</button>
+                            </div>
+                        </div>
                         <input type="hidden" name="latitud" id="latitud" value="{{ old('latitud') }}">
                         <input type="hidden" name="longitud" id="longitud" value="{{ old('longitud') }}">
                         <div class="col-12">

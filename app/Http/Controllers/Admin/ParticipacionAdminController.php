@@ -12,22 +12,30 @@ use App\Models\Localidad;
 use App\Models\Participacion;
 use App\Models\User;
 use App\Notifications\CambioEstadoParticipacion;
-use Illuminate\Http\Request;
+use App\Services\AdjuntoStorageService;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ParticipacionAdminController extends Controller
 {
     public function index(Request $request): View
     {
+        $tenantId = app(TenantContext::class)->tenantId();
+
         $request->validate([
-            'localidad_id' => ['nullable', 'integer', 'exists:localidades,id'],
+            'localidad_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('tenant_localidades', 'localidad_id')->where('tenant_id', $tenantId),
+            ],
             'barrio_id' => [
                 'nullable',
                 'integer',
@@ -35,6 +43,13 @@ class ParticipacionAdminController extends Controller
                     if ($request->filled('localidad_id') && is_numeric($request->input('localidad_id'))) {
                         $query->where('localidad_id', $request->input('localidad_id'));
                     }
+
+                    $query->whereExists(function ($subquery) {
+                        $subquery->selectRaw('1')
+                            ->from('tenant_localidades')
+                            ->whereColumn('tenant_localidades.localidad_id', 'barrios.localidad_id')
+                            ->where('tenant_localidades.tenant_id', app(TenantContext::class)->tenantId());
+                    });
                 }),
             ],
         ], [
@@ -54,6 +69,7 @@ class ParticipacionAdminController extends Controller
                 $buscar = $request->input('buscar');
                 $query->where(function ($subquery) use ($buscar) {
                     $subquery->where('direccion_referencia', 'like', "%{$buscar}%")
+                        ->orWhere('codigo_seguimiento', 'like', "%{$buscar}%")
                         ->orWhereHas('problematica', fn ($q) => $q->where('titulo', 'like', "%{$buscar}%")
                             ->orWhere('descripcion', 'like', "%{$buscar}%"))
                         ->orWhereHas('propuesta', fn ($q) => $q->where('descripcion', 'like', "%{$buscar}%"));
@@ -122,7 +138,7 @@ class ParticipacionAdminController extends Controller
                     'observaciones' => $datos['observaciones'] ?? null,
                     'registrado_at' => now(),
                 ]);
-            } elseif (!empty($datos['observaciones'])) {
+            } elseif (! empty($datos['observaciones'])) {
                 $participacion->update([
                     'observaciones_administrativas' => trim(
                         ($participacion->observaciones_administrativas ? $participacion->observaciones_administrativas."\n" : '')
@@ -135,7 +151,7 @@ class ParticipacionAdminController extends Controller
         if ((int) $estadoAnteriorId !== (int) $datos['estado_id']) {
             $participacion->load('datosContacto');
 
-            if (!$participacion->codigo_seguimiento) {
+            if (! $participacion->codigo_seguimiento) {
                 do {
                     $codigo = Str::upper(Str::random(12));
                 } while (Participacion::where('codigo_seguimiento', $codigo)->exists());
@@ -150,7 +166,7 @@ class ParticipacionAdminController extends Controller
                     ->notify(new CambioEstadoParticipacion(
                         $participacion,
                         $estadoAnteriorNombre,
-                        $estadoNuevo->nombre,
+                        $estadoNuevo,
                     ));
             }
         }
@@ -180,11 +196,16 @@ class ParticipacionAdminController extends Controller
             ->with('estado_actualizado', 'Las observaciones internas fueron guardadas.');
     }
 
-    public function descargarAdjunto(Adjunto $adjunto): StreamedResponse
+    public function descargarAdjunto(Adjunto $adjunto, AdjuntoStorageService $adjuntoStorage): StreamedResponse
     {
-        abort_unless(Storage::disk('local')->exists($adjunto->ruta), 404);
+        $disk = $adjuntoStorage->diskName();
 
-        return Storage::disk('local')->download(
+        if (! Storage::disk($disk)->exists($adjunto->ruta)) {
+            $disk = 'local';
+            abort_unless(Storage::disk($disk)->exists($adjunto->ruta), 404);
+        }
+
+        return Storage::disk($disk)->download(
             $adjunto->ruta,
             $adjunto->nombre_original
         );

@@ -9,6 +9,7 @@ use App\Models\Estado;
 use App\Models\Localidad;
 use App\Models\Participacion;
 use App\Models\User;
+use App\Support\TenantContext;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -109,10 +110,16 @@ class ReportesController extends Controller
 
     private function validatedFilters(Request $request, bool $public = false): array
     {
+        $tenantId = app(TenantContext::class)->tenantId();
+
         $rules = [
             'desde' => ['nullable', 'date'],
             'hasta' => ['nullable', 'date', 'after_or_equal:desde'],
-            'localidad_id' => ['nullable', 'integer', 'exists:localidades,id'],
+            'localidad_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('tenant_localidades', 'localidad_id')->where('tenant_id', $tenantId),
+            ],
             'barrio_id' => [
                 'nullable',
                 'integer',
@@ -120,16 +127,31 @@ class ReportesController extends Controller
                     if ($request->filled('localidad_id') && is_numeric($request->input('localidad_id'))) {
                         $query->where('localidad_id', $request->input('localidad_id'));
                     }
+
+                    $query->whereExists(function ($subquery) {
+                        $subquery->selectRaw('1')
+                            ->from('tenant_localidades')
+                            ->whereColumn('tenant_localidades.localidad_id', 'barrios.localidad_id')
+                            ->where('tenant_localidades.tenant_id', app(TenantContext::class)->tenantId());
+                    });
                 }),
             ],
-            'categoria_id' => ['nullable', 'integer', 'exists:categorias,id'],
+            'categoria_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('categorias', 'id')->where('tenant_id', $tenantId),
+            ],
             'modalidad' => ['nullable', Rule::in([
                 'problematica', 'necesidad', 'propuesta', 'problematica_y_propuesta',
             ])],
         ];
 
-        if (!$public) {
-            $rules['estado_id'] = ['nullable', 'integer', 'exists:estados,id'];
+        if (! $public) {
+            $rules['estado_id'] = [
+                'nullable',
+                'integer',
+                Rule::exists('estados', 'id')->where('tenant_id', $tenantId),
+            ];
         }
 
         return $request->validate($rules, [
@@ -220,7 +242,7 @@ class ReportesController extends Controller
 
     private function monthlyCounts($query, array $filters): array
     {
-        if (!isset($filters['desde']) && !isset($filters['hasta'])) {
+        if (! isset($filters['desde']) && ! isset($filters['hasta'])) {
             $query->where('recibida_at', '>=', now()->subMonths(11)->startOfMonth());
         }
 

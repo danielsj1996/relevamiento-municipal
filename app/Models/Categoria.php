@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
+use Database\Factories\CategoriaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Categoria extends Model
 {
-    /** @use HasFactory<\Database\Factories\CategoriaFactory> */
-    use HasFactory;
+    /** @use HasFactory<CategoriaFactory> */
+    use BelongsToTenant, HasFactory;
 
     protected $fillable = ['nombre', 'descripcion', 'activa'];
 
@@ -17,5 +19,8 @@ class Categoria extends Model
         return ['activa' => 'boolean'];
     }
 
-    public function participaciones() { return $this->hasMany(Participacion::class); }
+    public function participaciones()
+    {
+        return $this->hasMany(Participacion::class);
+    }
 }

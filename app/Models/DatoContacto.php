@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
+use Database\Factories\DatoContactoFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class DatoContacto extends Model
 {
-    /** @use HasFactory<\Database\Factories\DatoContactoFactory> */
-    use HasFactory;
+    /** @use HasFactory<DatoContactoFactory> */
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'datos_contacto';
 
@@ -22,5 +24,8 @@ class DatoContacto extends Model
         return ['consentimiento_otorgado_at' => 'datetime'];
     }
 
-    public function participacion() { return $this->belongsTo(Participacion::class); }
+    public function participacion()
+    {
+        return $this->belongsTo(Participacion::class);
+    }
 }

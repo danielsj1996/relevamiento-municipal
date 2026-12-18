@@ -416,15 +416,17 @@ El proyecto cuenta ya con estas etapas operativas:
 
 ## Próximas funcionalidades
 
-Prioridad definida: Etapa 8, Notificaciones y seguimiento ciudadano.
+### Etapa 8: Notificaciones y seguimiento ciudadano
 
-- Configurar un proveedor SMTP real para producción y probar recuperación de usuario/contraseña.
-- Permitir que el equipo seleccione qué estados producen correo público.
-- Agregar notificaciones por correo al equipo administrativo para nuevas participaciones.
-- Mostrar notificaciones internas pendientes y marcarlas como leídas.
-- Agregar plantillas personalizables para los mensajes públicos.
+La funcionalidad está implementada en el código y probada localmente. Para darla por operativa en producción todavía falta configurar y comprobar un proveedor SMTP real.
 
-Después de completar y validar la Etapa 8:
+- **Pendiente de configuración en Render:** definir las variables `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME`, `MAIL_FROM_ADDRESS` y `MAIL_FROM_NAME`. No guardar credenciales SMTP en Git ni compartirlas en el chat.
+- **Pendiente de validación en producción:** probar recuperación de contraseña y entrega de correos de nuevas participaciones y cambios de estado con el proveedor elegido.
+- **Implementado:** el equipo administrador recibe notificaciones internas y, cuando hay un mailer configurado, correos por nuevas participaciones.
+- **Implementado:** bandeja privada para consultar notificaciones, marcarlas individualmente o marcar todas como leídas.
+- **Implementado:** preferencias para activar correos por estado y editar el asunto y el mensaje público desde el panel de administración. La configuración inicial conserva el envío para todos los estados.
+
+Al configurar y validar SMTP en producción, se podrá considerar cerrada la Etapa 8. La siguiente etapa de desarrollo es:
 
 - Etapa 9: detección manual de posibles duplicados, exportación XLSX nativa y mapa de calor agregado.
 - Etapa 10: pruebas de piloto, accesibilidad móvil, dominio propio, monitoreo, respaldos y restauración.

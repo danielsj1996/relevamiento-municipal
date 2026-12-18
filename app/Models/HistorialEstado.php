@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
+use Database\Factories\HistorialEstadoFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class HistorialEstado extends Model
 {
-    /** @use HasFactory<\Database\Factories\HistorialEstadoFactory> */
-    use HasFactory;
+    /** @use HasFactory<HistorialEstadoFactory> */
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'historial_estados';
 
@@ -21,7 +23,18 @@ class HistorialEstado extends Model
         return ['registrado_at' => 'datetime'];
     }
 
-    public function participacion() { return $this->belongsTo(Participacion::class); }
-    public function estado() { return $this->belongsTo(Estado::class); }
-    public function usuario() { return $this->belongsTo(User::class, 'usuario_id'); }
+    public function participacion()
+    {
+        return $this->belongsTo(Participacion::class);
+    }
+
+    public function estado()
+    {
+        return $this->belongsTo(Estado::class);
+    }
+
+    public function usuario()
+    {
+        return $this->belongsTo(User::class, 'usuario_id');
+    }
 }

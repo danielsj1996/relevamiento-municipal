@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\TenantContext;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,6 +26,7 @@ class StoreParticipacionRequest extends FormRequest
     {
         $problematicas = ['problematica', 'necesidad', 'problematica_y_propuesta'];
         $propuestas = ['propuesta', 'problematica_y_propuesta'];
+        $tenantId = app(TenantContext::class)->tenantId();
 
         return [
             'modalidad' => ['required', Rule::in([
@@ -37,6 +39,7 @@ class StoreParticipacionRequest extends FormRequest
                 'required',
                 'integer',
                 Rule::exists('localidades', 'id')->where('activa', true),
+                Rule::exists('tenant_localidades', 'localidad_id')->where('tenant_id', $tenantId),
             ],
             'barrio_id' => [
                 'required',
@@ -51,7 +54,9 @@ class StoreParticipacionRequest extends FormRequest
             'categoria_id' => [
                 'required',
                 'integer',
-                Rule::exists('categorias', 'id')->where('activa', true),
+                Rule::exists('categorias', 'id')
+                    ->where('activa', true)
+                    ->where('tenant_id', $tenantId),
             ],
             'direccion_referencia' => ['nullable', 'string', 'max:255'],
             'latitud' => ['nullable', 'required_with:longitud', 'numeric', 'between:-90,90'],
@@ -78,7 +83,7 @@ class StoreParticipacionRequest extends FormRequest
                         || $this->filled('telefono')
                         || $this->filled('email');
 
-                    if ($hayDatosPersonales && !in_array($value, [1, '1', 'on', 'yes', true], true)) {
+                    if ($hayDatosPersonales && ! in_array($value, [1, '1', 'on', 'yes', true], true)) {
                         $fail('Debe aceptar la información de privacidad para proporcionar datos personales.');
                     }
                 },

@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const REMOVED_CATEGORY = 'Calles y pavimentación';
+
     private const REPLACEMENT_CATEGORY = 'Baches y mantenimiento vial';
+
     private const BACKUP_TABLE = 'categoria_calles_pavimentacion_participaciones_backup';
 
     public function up(): void
@@ -17,7 +19,7 @@ return new class extends Migration
             ->where('nombre', self::REMOVED_CATEGORY)
             ->first();
 
-        if (!$removedCategory) {
+        if (! $removedCategory) {
             return;
         }
 
@@ -25,13 +27,13 @@ return new class extends Migration
             ->where('nombre', self::REPLACEMENT_CATEGORY)
             ->value('id');
 
-        if (!$replacementCategoryId) {
-            throw new \RuntimeException('Cannot merge categories: the replacement category does not exist.');
+        if (! $replacementCategoryId) {
+            throw new RuntimeException('Cannot merge categories: the replacement category does not exist.');
         }
 
         if (Schema::hasTable(self::BACKUP_TABLE)) {
             if (DB::table(self::BACKUP_TABLE)->exists()) {
-                throw new \RuntimeException('Cannot merge categories: the participation backup table is not empty.');
+                throw new RuntimeException('Cannot merge categories: the participation backup table is not empty.');
             }
 
             Schema::dropIfExists(self::BACKUP_TABLE);
@@ -60,7 +62,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (!Schema::hasTable(self::BACKUP_TABLE)) {
+        if (! Schema::hasTable(self::BACKUP_TABLE)) {
             return;
         }
 
@@ -68,13 +70,21 @@ return new class extends Migration
             ->where('nombre', self::REMOVED_CATEGORY)
             ->value('id');
 
-        if (!$categoryId) {
-            $categoryId = DB::table('categorias')->insertGetId([
+        if (! $categoryId) {
+            $category = [
                 'nombre' => self::REMOVED_CATEGORY,
                 'activa' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
+
+            if (Schema::hasColumn('categorias', 'tenant_id')) {
+                $category['tenant_id'] = DB::table('tenants')
+                    ->where('slug', 'banda-del-rio-sali')
+                    ->value('id');
+            }
+
+            $categoryId = DB::table('categorias')->insertGetId($category);
         }
 
         DB::transaction(function () use ($categoryId): void {

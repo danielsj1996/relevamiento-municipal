@@ -23,7 +23,7 @@ class StageTwoDatabaseTest extends TestCase
     {
         $this->seed();
 
-        $this->assertDatabaseCount('categorias', 17);
+        $this->assertDatabaseCount('categorias', 16);
         $this->assertDatabaseCount('estados', 6);
         $this->assertDatabaseCount('localidades', 5);
         $this->assertDatabaseCount('barrios', 17);

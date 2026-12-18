@@ -63,6 +63,48 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         map.on('click', (event) => setLocation(event.latlng.lat, event.latlng.lng));
+
+        const addressInput = document.getElementById('direccion_referencia');
+        const localitySelectForMap = document.getElementById('localidad_id');
+        const searchLocationButton = document.getElementById('search-location');
+
+        if (searchLocationButton && addressInput) {
+            searchLocationButton.addEventListener('click', async () => {
+                const address = addressInput.value.trim();
+                if (!address) {
+                    locationStatus.textContent = 'Escribí una calle o referencia para buscar.';
+                    return;
+                }
+
+                const localityName = localitySelectForMap?.selectedOptions?.[0]?.value
+                    ? localitySelectForMap.selectedOptions[0].textContent.trim()
+                    : '';
+                const query = [address, localityName, 'Tucumán', 'Argentina'].filter(Boolean).join(', ');
+
+                searchLocationButton.disabled = true;
+                locationStatus.textContent = 'Buscando ubicación aproximada...';
+
+                try {
+                    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&q=${encodeURIComponent(query)}`;
+                    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                    const results = await response.json();
+
+                    if (Array.isArray(results) && results.length > 0) {
+                        const lat = Number(results[0].lat);
+                        const lon = Number(results[0].lon);
+                        map.setView([lat, lon], 16);
+                        setLocation(lat, lon);
+                    } else {
+                        locationStatus.textContent = 'No se encontró esa dirección. Podés marcarla haciendo clic en el mapa.';
+                    }
+                } catch {
+                    locationStatus.textContent = 'No se pudo consultar el buscador. Marcá el punto manualmente en el mapa.';
+                } finally {
+                    searchLocationButton.disabled = false;
+                }
+            });
+        }
+
         clearLocationButton.addEventListener('click', () => {
             latitudeInput.value = '';
             longitudeInput.value = '';

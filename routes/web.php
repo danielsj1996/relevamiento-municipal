@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminCatalogoController;
 use App\Http\Controllers\Admin\AdminUsuarioController;
 use App\Http\Controllers\Admin\MapaController;
+use App\Http\Controllers\Admin\NotificacionAdminController;
 use App\Http\Controllers\Admin\ParticipacionAdminController;
 use App\Http\Controllers\Admin\ReportesController;
 use App\Http\Controllers\ParticipacionPublicaController;
@@ -44,7 +45,16 @@ Route::get('/dashboard', [ReportesController::class, 'dashboard'])
     ->name('dashboard');
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/notificaciones', [NotificacionAdminController::class, 'bandeja'])->name('notificaciones.index');
+    Route::patch('/notificaciones/{notification}/leer', [NotificacionAdminController::class, 'marcarLeida'])
+        ->whereUuid('notification')
+        ->name('notificaciones.leer');
+    Route::patch('/notificaciones/leer-todas', [NotificacionAdminController::class, 'marcarTodasLeidas'])
+        ->name('notificaciones.leer-todas');
+
     Route::middleware('role:administrador')->group(function () {
+        Route::get('/notificaciones/configuracion', [NotificacionAdminController::class, 'index'])->name('notificaciones.configuracion');
+        Route::patch('/notificaciones/configuracion', [NotificacionAdminController::class, 'actualizarConfiguracion'])->name('notificaciones.configuracion.actualizar');
         Route::get('/catalogos', [AdminCatalogoController::class, 'index'])->name('catalogos.index');
         Route::post('/catalogos/localidades', [AdminCatalogoController::class, 'storeLocalidad'])->name('catalogos.localidades.store');
         Route::patch('/catalogos/localidades/{localidad}', [AdminCatalogoController::class, 'updateLocalidad'])->name('catalogos.localidades.update');
