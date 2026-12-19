@@ -473,6 +473,8 @@ Para el primer despliegue:
 5. Después del primer inicio exitoso, quitar juntas las variables `BOOTSTRAP_ADMIN_*` del panel de Render. No se restablece la contraseña de un administrador existente.
 6. Confirmar que `/up` responda correctamente y entrar con la cuenta inicial. El servicio no copia registros ni datos personales de la base local.
 
+La migración `2026_12_18_000004_register_render_domain_for_default_tenant` registra y verifica `relevamiento-municipal.onrender.com`; confirmar que aparezca como `DONE` en los logs del despliegue.
+
 Los seeders iniciales son repetibles y no reactivan categorías, localidades o barrios que un Administrador haya desactivado. No se ejecutan seeds de participaciones de prueba.
 
 **Límites del plan gratuito:** Render puede suspender el servicio por inactividad y su sistema de archivos es efímero. Los adjuntos que la aplicación guarda localmente pueden perderse al reiniciar o desplegar; no usar la carga de archivos con datos reales hasta configurar almacenamiento persistente privado. El correo sigue usando el canal local de log hasta configurar SMTP, por lo que la recuperación de contraseña por correo no estará operativa.

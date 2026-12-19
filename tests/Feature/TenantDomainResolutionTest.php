@@ -37,6 +37,12 @@ class TenantDomainResolutionTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_render_domain_resolves_the_default_tenant(): void
+    {
+        $this->get('https://relevamiento-municipal.onrender.com/')
+            ->assertOk();
+    }
+
     public function test_unverified_tenant_domains_are_not_resolved(): void
     {
         $tenant = Tenant::where('slug', 'banda-del-rio-sali')->firstOrFail();
