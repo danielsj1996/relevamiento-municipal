@@ -7,6 +7,7 @@ use Database\Factories\LocalidadFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Schema;
 
@@ -40,7 +41,7 @@ class Localidad extends Model
 
     protected $table = 'localidades';
 
-    protected $fillable = ['nombre', 'activa'];
+    protected $fillable = ['municipio_id', 'codigo_postal', 'nombre', 'activa'];
 
     protected function casts(): array
     {
@@ -50,6 +51,11 @@ class Localidad extends Model
     public function barrios()
     {
         return $this->hasMany(Barrio::class);
+    }
+
+    public function municipio(): BelongsTo
+    {
+        return $this->belongsTo(Municipio::class);
     }
 
     public function participaciones()

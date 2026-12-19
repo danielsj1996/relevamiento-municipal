@@ -6,6 +6,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToTenant;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -38,6 +39,7 @@ class User extends Authenticatable
         'password',
         'role',
         'is_superadmin',
+        'municipio_id',
     ];
 
     /**
@@ -82,5 +84,10 @@ class User extends Authenticatable
     public function cambiosRol()
     {
         return $this->hasMany(HistorialRol::class, 'usuario_id');
+    }
+
+    public function municipio(): BelongsTo
+    {
+        return $this->belongsTo(Municipio::class);
     }
 }

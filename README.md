@@ -126,7 +126,7 @@ Nunca mostrar información personal en el portal público ni en los informes est
 El sistema debe incluir información de privacidad y consentimiento cuando se proporcionen datos personales.
 
 ## 5. Localidades y barrios
-Crear tablas independientes para localidades y barrios.
+Crear tablas independientes para municipios/comunas, localidades y barrios.
 
 Cada barrio debe estar asociado a una localidad.
 
@@ -134,7 +134,9 @@ Los registros territoriales deben poder administrarse desde el panel administrat
 
 No inventar ni asumir que un barrio pertenece al municipio sin verificarlo.
 
-Preparar un seeder inicial para cargar las localidades y barrios que sean posteriormente validados.
+El catálogo oficial de Tucumán se carga desde `database/data/territorio-tucuman.json`, generado a partir de las planillas provinciales `comunamuni_tuc.xls` y `localidades_tuc.xls`. Se conservan las 115 entidades y solo las localidades con código postal entre 4000 y 5157 y código `comunamuni` existente; en esta versión se excluyeron 315 filas fuera del rango, 102 sin correspondencia (código 495) y 37 duplicados exactos. El seeder es repetible y conserva el código oficial para distinguir municipios/comunas con nombres repetidos.
+
+Los usuarios nuevos deben tener asignado un municipio o comuna. El superusuario puede asignar o cambiar esa asociación desde la administración de la organización.
 
 ## 6. Base de datos
 Diseñar una base de datos relacional normalizada.

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Municipio;
 use App\Models\User;
+use Database\Seeders\TerritorioTucumanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,7 +14,9 @@ class AdminUsuarioTest extends TestCase
 
     public function test_administrator_can_create_a_user_with_a_role_and_audit_entry(): void
     {
+        $this->seed(TerritorioTucumanSeeder::class);
         $admin = User::factory()->create(['role' => User::ROLE_ADMINISTRADOR]);
+        $municipio = Municipio::where('codigo_oficial', 101)->firstOrFail();
 
         $this->actingAs($admin)
             ->post('/admin/usuarios', [
@@ -22,12 +26,14 @@ class AdminUsuarioTest extends TestCase
                 'password' => 'StrongPassword123!',
                 'password_confirmation' => 'StrongPassword123!',
                 'role' => User::ROLE_CONSULTA,
+                'municipio_id' => $municipio->id,
                 'confirmar_email' => '1',
             ])
             ->assertRedirect('/admin/usuarios');
 
         $usuario = User::where('username', 'consulta-prueba')->firstOrFail();
         $this->assertSame(User::ROLE_CONSULTA, $usuario->role);
+        $this->assertSame($municipio->id, $usuario->municipio_id);
         $this->assertNotNull($usuario->email_verified_at);
         $this->assertNotSame('StrongPassword123!', $usuario->password);
         $this->assertDatabaseHas('historial_roles', [

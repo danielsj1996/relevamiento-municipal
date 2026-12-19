@@ -7,6 +7,7 @@ use App\Models\Categoria;
 use App\Models\Estado;
 use App\Models\HistorialRol;
 use App\Models\Localidad;
+use App\Models\Municipio;
 use App\Models\NotificacionEstadoConfiguracion;
 use App\Models\Participacion;
 use App\Models\Tenant;
@@ -54,6 +55,12 @@ class TenantController extends Controller
                 ->where('activa', true)
                 ->orderBy('nombre')
                 ->get(),
+            'municipios' => Municipio::with(['localidades' => fn ($query) => $query
+                ->withoutGlobalScopes()
+                ->where('activa', true)
+                ->orderBy('nombre')])
+                ->orderBy('nombre')
+                ->get(),
         ]);
     }
 
@@ -68,6 +75,7 @@ class TenantController extends Controller
             'localidad_ids' => ['nullable', 'array'],
             'localidad_ids.*' => ['integer', Rule::exists('localidades', 'id')],
             'admin_name' => ['required', 'string', 'max:255'],
+            'admin_municipio_id' => ['required', 'integer', Rule::exists('municipios', 'id')],
             'admin_username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
             'admin_email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'admin_password' => ['required', 'confirmed', Password::min(12)->letters()->mixedCase()->numbers()->symbols()],
@@ -110,6 +118,7 @@ class TenantController extends Controller
                     'email' => $datos['admin_email'],
                     'password' => $datos['admin_password'],
                     'role' => User::ROLE_ADMINISTRADOR,
+                    'municipio_id' => $datos['admin_municipio_id'],
                 ]);
                 $admin->forceFill(['email_verified_at' => now()])->save();
 
@@ -137,12 +146,19 @@ class TenantController extends Controller
 
     public function show(Tenant $tenant): View
     {
-        $tenant->load(['domains', 'settings', 'localidades']);
+        $tenant->load(['domains', 'settings']);
+        $tenant->setRelation(
+            'localidades',
+            Localidad::withoutGlobalScopes()
+                ->whereHas('tenants', fn ($query) => $query->whereKey($tenant->id))
+                ->get(),
+        );
 
         return view('superadmin.tenants.show', [
             'tenant' => $tenant,
             'usuarios' => User::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->id)
+                ->with('municipio')
                 ->orderBy('name')
                 ->get(),
             'participacionesCount' => Participacion::withoutGlobalScopes()
@@ -152,7 +168,40 @@ class TenantController extends Controller
                 ->where('activa', true)
                 ->orderBy('nombre')
                 ->get(),
+            'municipios' => Municipio::with(['localidades' => fn ($query) => $query
+                ->withoutGlobalScopes()
+                ->where('activa', true)
+                ->orderBy('nombre')])
+                ->orderBy('nombre')
+                ->get(),
         ]);
+    }
+
+    public function updateUserMunicipio(
+        Request $request,
+        Tenant $tenant,
+        int $userId,
+        TenantContext $context,
+    ): RedirectResponse {
+        $datos = $request->validate([
+            'municipio_id' => ['required', 'integer', Rule::exists('municipios', 'id')],
+        ]);
+
+        $previousTenant = $context->tenant();
+        $context->set($tenant);
+
+        try {
+            $user = User::query()->findOrFail($userId);
+            $user->update(['municipio_id' => $datos['municipio_id']]);
+        } finally {
+            if ($previousTenant) {
+                $context->set($previousTenant);
+            } else {
+                $context->clear();
+            }
+        }
+
+        return back()->with('tenant_actualizado', 'El municipio del usuario fue actualizado.');
     }
 
     public function toggle(Tenant $tenant): RedirectResponse
@@ -163,6 +212,29 @@ class TenantController extends Controller
             'tenant_actualizado',
             $tenant->active ? 'La organización fue habilitada.' : 'La organización fue suspendida.'
         );
+    }
+
+    public function destroy(Tenant $tenant, TenantContext $context): RedirectResponse
+    {
+        if ($tenant->id === $context->tenantId()) {
+            return back()->withErrors([
+                'tenant' => 'No podés eliminar la organización desde la que estás operando actualmente.',
+            ]);
+        }
+
+        DB::transaction(function () use ($tenant): void {
+            Participacion::withoutGlobalScopes()->where('tenant_id', $tenant->id)->delete();
+            Categoria::withoutGlobalScopes()->where('tenant_id', $tenant->id)->delete();
+            Estado::withoutGlobalScopes()->where('tenant_id', $tenant->id)->delete();
+            HistorialRol::withoutGlobalScopes()->where('tenant_id', $tenant->id)->delete();
+            User::withoutGlobalScopes()->where('tenant_id', $tenant->id)->delete();
+            $tenant->localidades()->detach();
+            $tenant->delete();
+        });
+
+        return redirect()
+            ->route('superadmin.tenants.index')
+            ->with('tenant_actualizado', 'La organización y todos sus registros fueron eliminados.');
     }
 
     public function storeDomain(Request $request, Tenant $tenant): RedirectResponse

@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CategoriaSeeder::class,
             EstadoSeeder::class,
+            TerritorioTucumanSeeder::class,
             TerritorioSeeder::class,
             BootstrapAdminSeeder::class,
         ]);

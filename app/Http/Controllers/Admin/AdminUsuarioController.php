@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\HistorialRol;
+use App\Models\Municipio;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,10 @@ class AdminUsuarioController extends Controller
         return view('admin.usuarios.index', [
             'usuarios' => User::orderBy('name')->get(),
             'roles' => User::ROLE_LABELS,
+            'municipios' => Municipio::query()
+                ->whereHas('localidades')
+                ->orderBy('nombre')
+                ->get(),
             'historial' => HistorialRol::with(['usuario', 'actor'])
                 ->latest('registrado_at')
                 ->limit(20)
@@ -29,12 +34,15 @@ class AdminUsuarioController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $municipioIds = Municipio::query()->whereHas('localidades')->pluck('id')->all();
+
         $datos = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(12)->letters()->mixedCase()->numbers()->symbols()],
             'role' => ['required', Rule::in(array_keys(User::ROLE_LABELS))],
+            'municipio_id' => ['required', 'integer', Rule::in($municipioIds)],
             'confirmar_email' => ['required', 'accepted'],
         ]);
 
@@ -45,6 +53,7 @@ class AdminUsuarioController extends Controller
                 'email' => $datos['email'],
                 'password' => $datos['password'],
                 'role' => $datos['role'],
+                'municipio_id' => $datos['municipio_id'],
             ]);
             $usuario->forceFill(['email_verified_at' => now()])->save();
 

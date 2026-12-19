@@ -13,6 +13,7 @@ use App\Models\Participacion;
 use App\Models\Problematica;
 use App\Models\Propuesta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class StageTwoDatabaseTest extends TestCase
@@ -25,7 +26,15 @@ class StageTwoDatabaseTest extends TestCase
 
         $this->assertDatabaseCount('categorias', 16);
         $this->assertDatabaseCount('estados', 6);
-        $this->assertDatabaseCount('localidades', 5);
+        $this->assertDatabaseCount('municipios', 115);
+        $this->assertSame(5, DB::table('localidades')->whereNull('codigo_postal')->count());
+        $this->assertSame(3109, DB::table('localidades')->whereNotNull('codigo_postal')->count());
+        $this->assertSame(0, DB::table('localidades')
+            ->whereNotNull('codigo_postal')
+            ->where(function ($query): void {
+                $query->where('codigo_postal', '<', 4000)->orWhere('codigo_postal', '>', 5157);
+            })
+            ->count());
         $this->assertDatabaseCount('barrios', 17);
 
         $localidad = Localidad::create(['nombre' => 'Localidad de prueba', 'activa' => true]);

@@ -16,6 +16,11 @@
             @if(session('tenant_actualizado'))
                 <div class="rounded border border-green-300 bg-green-100 px-4 py-3 text-green-800">{{ session('tenant_actualizado') }}</div>
             @endif
+            @if($errors->any())
+                <div class="rounded border border-red-300 bg-red-100 px-4 py-3 text-red-800 text-sm" role="alert">
+                    @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+                </div>
+            @endif
 
             <div class="bg-white rounded-lg shadow overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 text-sm">
@@ -52,6 +57,10 @@
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap">
                                     <a class="text-blue-700 font-medium mr-3" href="{{ route('superadmin.tenants.show', $tenant) }}">Administrar</a>
+                                    <form class="inline" method="POST" action="{{ route('superadmin.tenants.destroy', $tenant) }}" onsubmit="return confirm('¿Eliminar esta organización y todos sus datos? Esta acción no se puede deshacer.');">
+                                        @csrf @method('DELETE')
+                                        <button class="font-medium text-red-700 hover:text-red-900" type="submit">Eliminar organización</button>
+                                    </form>
                                 </td>
                             </tr>
                         @empty

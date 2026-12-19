@@ -35,6 +35,14 @@
                             @foreach($roles as $value => $label)<option value="{{ $value }}" @selected(old('role', 'operador') === $value)>{{ $label }}</option>@endforeach
                         </select>
                     </label>
+                    <label class="text-sm">Municipio o comuna
+                        <select class="mt-1 w-full rounded border-gray-300" name="municipio_id" required>
+                            <option value="">Seleccioná un municipio</option>
+                            @foreach($municipios as $municipio)
+                                <option value="{{ $municipio->id }}" @selected((string) old('municipio_id') === (string) $municipio->id)>{{ $municipio->nombre }} (código {{ $municipio->codigo_oficial }})</option>
+                            @endforeach
+                        </select>
+                    </label>
                     <label class="text-sm">Contraseña inicial
                         <input class="mt-1 w-full rounded border-gray-300" name="password" type="password" minlength="12" autocomplete="new-password" required>
                         <span class="mt-1 block text-xs text-gray-500">Mínimo 12 caracteres, con mayúsculas, minúsculas, número y símbolo.</span>
@@ -58,6 +66,7 @@
                             <div class="min-w-56 flex-1">
                                 <p class="font-medium">{{ $usuario->name }} @if($usuario->is(auth()->user()))<span class="text-xs text-gray-500">(tu cuenta)</span>@endif</p>
                                 <p class="text-sm text-gray-600">{{ '@'.$usuario->username }} · {{ $usuario->email }}</p>
+                                <p class="text-xs text-gray-500">Municipio: {{ $usuario->municipio?->nombre ?? 'Sin asignar' }}</p>
                             </div>
                             @if($usuario->is(auth()->user()))
                                 <span class="text-sm text-gray-600">{{ $roles[$usuario->role] }}</span>
