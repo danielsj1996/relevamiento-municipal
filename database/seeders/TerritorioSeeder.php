@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Barrio;
 use App\Models\Localidad;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class TerritorioSeeder extends Seeder
 {
@@ -13,6 +14,10 @@ class TerritorioSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! DB::table('tenants')->where('slug', 'banda-del-rio-sali')->exists()) {
+            return;
+        }
+
         $territorios = [
             'La Banda del Río Salí' => [
                 'Barrio Aeropuerto',

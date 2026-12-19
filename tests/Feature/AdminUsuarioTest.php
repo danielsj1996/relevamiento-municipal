@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Municipio;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Support\TenantContext;
 use Database\Seeders\TerritorioTucumanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -16,7 +18,7 @@ class AdminUsuarioTest extends TestCase
     {
         $this->seed(TerritorioTucumanSeeder::class);
         $admin = User::factory()->create(['role' => User::ROLE_ADMINISTRADOR]);
-        $municipio = Municipio::where('codigo_oficial', 101)->firstOrFail();
+        $municipio = Municipio::where('codigo_oficial', 106)->firstOrFail();
 
         $this->actingAs($admin)
             ->post('/admin/usuarios', [
@@ -114,9 +116,68 @@ class AdminUsuarioTest extends TestCase
         ]);
         $this->seed();
 
-        $this->assertSame(User::ROLE_ADMINISTRADOR, $admin->fresh()->role);
+        $this->assertSame(User::ROLE_CONSULTA, $admin->fresh()->role);
         $this->assertSame($passwordHash, $admin->fresh()->password);
         $this->assertTrue($admin->fresh()->isSuperadmin());
-        $this->assertDatabaseCount('historial_roles', 1);
+        $this->assertDatabaseCount('historial_roles', 2);
+    }
+
+    public function test_bootstrap_superadmin_is_created_without_municipal_admin_role(): void
+    {
+        config([
+            'bootstrap-admin.name' => 'Superusuario de despliegue',
+            'bootstrap-admin.username' => 'superusuario-despliegue',
+            'bootstrap-admin.email' => 'superusuario@example.com',
+            'bootstrap-admin.password' => 'StrongPassword123!',
+            'bootstrap-admin.superadmin' => true,
+        ]);
+
+        $this->seed();
+
+        $superadmin = User::where('username', 'superusuario-despliegue')->firstOrFail();
+
+        $this->assertSame(User::ROLE_CONSULTA, $superadmin->role);
+        $this->assertTrue($superadmin->isSuperadmin());
+
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.tenants.index'))
+            ->assertOk();
+
+        $this->actingAs($superadmin)
+            ->get(route('admin.usuarios.index'))
+            ->assertForbidden();
+    }
+
+    public function test_superadmin_can_delete_users_but_not_the_last_organization_administrator(): void
+    {
+        $this->seed();
+        $tenant = Tenant::where('slug', 'banda-del-rio-sali')->firstOrFail();
+        $context = app(TenantContext::class);
+        $context->set($tenant);
+
+        $superadmin = User::factory()->create([
+            'is_superadmin' => true,
+            'role' => User::ROLE_CONSULTA,
+        ]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMINISTRADOR]);
+        $replacementAdmin = User::factory()->create(['role' => User::ROLE_ADMINISTRADOR]);
+        $operator = User::factory()->create(['role' => User::ROLE_OPERADOR]);
+        $context->clear();
+
+        $this->actingAs($superadmin)
+            ->delete(route('superadmin.tenants.users.destroy', [$tenant, $admin->id]))
+            ->assertRedirect(route('superadmin.tenants.show', $tenant));
+
+        $this->assertDatabaseMissing('users', ['id' => $admin->id]);
+
+        $this->actingAs($superadmin)
+            ->delete(route('superadmin.tenants.users.destroy', [$tenant, $replacementAdmin->id]))
+            ->assertSessionHasErrors('usuario');
+
+        $this->actingAs($superadmin)
+            ->delete(route('superadmin.tenants.users.destroy', [$tenant, $operator->id]))
+            ->assertRedirect(route('superadmin.tenants.show', $tenant));
+
+        $this->assertDatabaseMissing('users', ['id' => $operator->id]);
     }
 }

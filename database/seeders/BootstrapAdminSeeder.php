@@ -35,13 +35,35 @@ class BootstrapAdminSeeder extends Seeder
 
         $usuarioExistente = User::where('username', $datos['username'])->first();
         if ($usuarioExistente) {
-            if (! $usuarioExistente->hasRole(User::ROLE_ADMINISTRADOR)) {
+            $rolesPermitidos = $datos['superadmin']
+                ? [User::ROLE_ADMINISTRADOR, User::ROLE_CONSULTA]
+                : [User::ROLE_ADMINISTRADOR];
+
+            if (! in_array($usuarioExistente->role, $rolesPermitidos, true)) {
                 throw new RuntimeException('The bootstrap username already belongs to a non-administrator.');
             }
 
-            if ($datos['superadmin'] && ! $usuarioExistente->isSuperadmin()) {
-                $usuarioExistente->forceFill(['is_superadmin' => true])->save();
-            }
+            $rolNuevo = $datos['superadmin']
+                ? User::ROLE_CONSULTA
+                : User::ROLE_ADMINISTRADOR;
+
+            DB::transaction(function () use ($datos, $rolNuevo, $usuarioExistente): void {
+                if ($datos['superadmin'] && ! $usuarioExistente->isSuperadmin()) {
+                    $usuarioExistente->forceFill(['is_superadmin' => true])->save();
+                }
+
+                if ($usuarioExistente->role !== $rolNuevo) {
+                    $rolAnterior = $usuarioExistente->role;
+                    $usuarioExistente->update(['role' => $rolNuevo]);
+
+                    HistorialRol::create([
+                        'usuario_id' => $usuarioExistente->id,
+                        'rol_anterior' => $rolAnterior,
+                        'rol_nuevo' => $rolNuevo,
+                        'registrado_at' => now(),
+                    ]);
+                }
+            });
 
             return;
         }
@@ -50,13 +72,17 @@ class BootstrapAdminSeeder extends Seeder
             throw new RuntimeException('The bootstrap email already belongs to another account.');
         }
 
-        DB::transaction(function () use ($datos): void {
+        $rol = $datos['superadmin']
+            ? User::ROLE_CONSULTA
+            : User::ROLE_ADMINISTRADOR;
+
+        DB::transaction(function () use ($datos, $rol): void {
             $usuario = User::create([
                 'name' => $datos['name'],
                 'username' => $datos['username'],
                 'email' => $datos['email'],
                 'password' => $datos['password'],
-                'role' => User::ROLE_ADMINISTRADOR,
+                'role' => $rol,
                 'is_superadmin' => $datos['superadmin'],
             ]);
             $usuario->forceFill(['email_verified_at' => now()])->save();
@@ -64,7 +90,7 @@ class BootstrapAdminSeeder extends Seeder
             HistorialRol::create([
                 'usuario_id' => $usuario->id,
                 'rol_anterior' => null,
-                'rol_nuevo' => User::ROLE_ADMINISTRADOR,
+                'rol_nuevo' => $rol,
                 'registrado_at' => now(),
             ]);
         });

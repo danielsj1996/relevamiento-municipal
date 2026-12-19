@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\ResetTenantEnvironment;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsSuperadmin;
 use App\Http\Middleware\ResolveTenant;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withCommands([ResetTenantEnvironment::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prependToGroup('web', ResolveTenant::class);
         $middleware->trustProxies(

@@ -31,11 +31,16 @@ class TenantContext
 
         $tenantId = Tenant::query()
             ->withoutGlobalScopes()
+            ->where('is_system', true)
+            ->value('id');
+
+        $tenantId ??= Tenant::query()
+            ->withoutGlobalScopes()
             ->where('slug', 'banda-del-rio-sali')
             ->value('id');
 
         if ($tenantId === null) {
-            throw new LogicException('The initial tenant has not been configured.');
+            throw new LogicException('The system tenant or initial tenant has not been configured.');
         }
 
         return (int) $tenantId;

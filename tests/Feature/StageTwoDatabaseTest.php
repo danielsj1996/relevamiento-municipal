@@ -35,6 +35,18 @@ class StageTwoDatabaseTest extends TestCase
                 $query->where('codigo_postal', '<', 4000)->orWhere('codigo_postal', '>', 5157);
             })
             ->count());
+        $municipioInicialId = DB::table('municipios')
+            ->where('codigo_oficial', 106)
+            ->value('id');
+        $tenantInicialId = DB::table('tenants')
+            ->where('slug', 'banda-del-rio-sali')
+            ->value('id');
+        $this->assertSame(0, DB::table('tenant_localidades')
+            ->join('localidades', 'localidades.id', '=', 'tenant_localidades.localidad_id')
+            ->where('tenant_localidades.tenant_id', $tenantInicialId)
+            ->whereNotNull('localidades.municipio_id')
+            ->where('localidades.municipio_id', '<>', $municipioInicialId)
+            ->count());
         $this->assertDatabaseCount('barrios', 17);
 
         $localidad = Localidad::create(['nombre' => 'Localidad de prueba', 'activa' => true]);

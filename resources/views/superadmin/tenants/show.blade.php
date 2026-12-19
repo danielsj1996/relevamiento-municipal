@@ -108,6 +108,7 @@
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Correo</th>
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Rol</th>
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Municipio o comuna</th>
+                                <th class="px-4 py-2"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -132,9 +133,17 @@
                                             <button class="rounded bg-gray-700 px-3 py-2 text-sm text-white" type="submit">Guardar</button>
                                         </form>
                                     </td>
+                                    <td class="px-4 py-2 text-right">
+                                        @unless($usuario->is(auth()->user()))
+                                            <form method="POST" action="{{ route('superadmin.tenants.users.destroy', [$tenant, $usuario->id]) }}" onsubmit="return confirm('¿Eliminar la cuenta de {{ $usuario->name }}? Esta acción no se puede deshacer.');">
+                                                @csrf @method('DELETE')
+                                                <button class="text-sm font-medium text-red-700 hover:text-red-900" type="submit">Eliminar cuenta</button>
+                                            </form>
+                                        @endunless
+                                    </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="px-4 py-4 text-center text-gray-500">Sin usuarios registrados.</td></tr>
+                                <tr><td colspan="6" class="px-4 py-4 text-center text-gray-500">Sin usuarios registrados.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

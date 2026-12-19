@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreParticipacionRequest;
-use App\Models\Adjunto;
 use App\Models\Barrio;
 use App\Models\Categoria;
 use App\Models\Estado;
@@ -13,6 +12,7 @@ use App\Models\User;
 use App\Notifications\ConfirmacionParticipacionCiudadano;
 use App\Notifications\NuevaParticipacionNotification;
 use App\Services\AdjuntoStorageService;
+use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -28,11 +27,20 @@ class ParticipacionPublicaController extends Controller
 {
     public function create(): View
     {
+        $municipioId = app(TenantContext::class)->tenant()?->municipio_id;
+
         return view('portal.participar', [
             'categoriaSeleccionada' => old('categoria_id', request()->integer('categoria_id')),
-            'localidades' => Localidad::where('activa', true)->with([
-                'barrios' => fn ($query) => $query->where('activo', true)->orderBy('nombre'),
-            ])->orderBy('nombre')->get(),
+            'localidades' => Localidad::query()
+                ->where('activa', true)
+                ->when($municipioId !== null, fn ($query) => $query->where(function ($query) use ($municipioId): void {
+                    $query->where('municipio_id', $municipioId)->orWhereNull('municipio_id');
+                }))
+                ->with([
+                    'barrios' => fn ($query) => $query->where('activo', true)->orderBy('nombre'),
+                ])
+                ->orderBy('nombre')
+                ->get(),
             'categorias' => Categoria::where('activa', true)->orderBy('nombre')->get(),
         ]);
     }
@@ -40,9 +48,14 @@ class ParticipacionPublicaController extends Controller
     public function barrios(Request $request): JsonResponse
     {
         $localidadId = $request->integer('localidad_id');
+        $municipioId = app(TenantContext::class)->tenant()?->municipio_id;
 
         $barrios = Barrio::where('localidad_id', $localidadId)
             ->where('activo', true)
+            ->whereHas('localidad', fn ($query) => $query
+                ->when($municipioId !== null, fn ($query) => $query->where(function ($query) use ($municipioId): void {
+                    $query->where('municipio_id', $municipioId)->orWhereNull('municipio_id');
+                })))
             ->orderBy('nombre')
             ->get(['id', 'nombre']);
 
@@ -52,7 +65,7 @@ class ParticipacionPublicaController extends Controller
     public function store(StoreParticipacionRequest $request, AdjuntoStorageService $adjuntoStorage): RedirectResponse
     {
         $cacheKey = 'participacion:'.$request->validated('huella_envio').':'.$request->ip();
-        if (!Cache::add($cacheKey, true, now()->addSeconds(30))) {
+        if (! Cache::add($cacheKey, true, now()->addSeconds(30))) {
             throw ValidationException::withMessages([
                 'huella_envio' => 'La participación ya fue registrada o fue enviada varias veces demasiado pronto.',
             ]);

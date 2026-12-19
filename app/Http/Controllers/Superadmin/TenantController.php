@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TenantController extends Controller
@@ -27,6 +28,7 @@ class TenantController extends Controller
     public function index(): View
     {
         $tenants = Tenant::query()
+            ->where('is_system', false)
             ->with(['domains', 'settings'])
             ->orderByDesc('id')
             ->get()
@@ -51,10 +53,6 @@ class TenantController extends Controller
     public function create(): View
     {
         return view('superadmin.tenants.create', [
-            'localidades' => Localidad::withoutGlobalScopes()
-                ->where('activa', true)
-                ->orderBy('nombre')
-                ->get(),
             'municipios' => Municipio::with(['localidades' => fn ($query) => $query
                 ->withoutGlobalScopes()
                 ->where('activa', true)
@@ -66,27 +64,44 @@ class TenantController extends Controller
 
     public function store(Request $request, TenantContext $context): RedirectResponse
     {
+        $municipioIds = Municipio::query()
+            ->whereHas('localidades', fn ($query) => $query
+                ->withoutGlobalScopes()
+                ->where('activa', true))
+            ->pluck('id')
+            ->all();
+
         $datos = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:100', 'alpha_dash', 'unique:tenants,slug'],
             'host' => ['required', 'string', 'max:255', 'unique:tenant_domains,host'],
             'public_name' => ['required', 'string', 'max:255'],
             'institution_name' => ['nullable', 'string', 'max:255'],
-            'localidad_ids' => ['nullable', 'array'],
-            'localidad_ids.*' => ['integer', Rule::exists('localidades', 'id')],
+            'municipio_id' => ['required', 'integer', Rule::in($municipioIds)],
             'admin_name' => ['required', 'string', 'max:255'],
-            'admin_municipio_id' => ['required', 'integer', Rule::exists('municipios', 'id')],
             'admin_username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
             'admin_email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'admin_password' => ['required', 'confirmed', Password::min(12)->letters()->mixedCase()->numbers()->symbols()],
         ]);
 
+        $localidadIds = Localidad::withoutGlobalScopes()
+            ->where('municipio_id', $datos['municipio_id'])
+            ->where('activa', true)
+            ->pluck('id');
+
+        if ($localidadIds->isEmpty()) {
+            throw ValidationException::withMessages([
+                'municipio_id' => 'El municipio seleccionado no tiene localidades oficiales habilitadas.',
+            ]);
+        }
+
         $previousTenant = $context->tenant();
 
-        $tenant = DB::transaction(function () use ($datos, $context, $previousTenant): Tenant {
+        $tenant = DB::transaction(function () use ($datos, $context, $previousTenant, $localidadIds): Tenant {
             $tenant = Tenant::create([
                 'name' => $datos['name'],
                 'slug' => Str::lower($datos['slug']),
+                'municipio_id' => $datos['municipio_id'],
                 'active' => true,
             ]);
 
@@ -103,9 +118,7 @@ class TenantController extends Controller
                 'verified_at' => now(),
             ]);
 
-            if (! empty($datos['localidad_ids'])) {
-                $tenant->localidades()->sync($datos['localidad_ids']);
-            }
+            $tenant->localidades()->sync($localidadIds);
 
             $context->set($tenant);
 
@@ -118,7 +131,7 @@ class TenantController extends Controller
                     'email' => $datos['admin_email'],
                     'password' => $datos['admin_password'],
                     'role' => User::ROLE_ADMINISTRADOR,
-                    'municipio_id' => $datos['admin_municipio_id'],
+                    'municipio_id' => $datos['municipio_id'],
                 ]);
                 $admin->forceFill(['email_verified_at' => now()])->save();
 
@@ -146,7 +159,9 @@ class TenantController extends Controller
 
     public function show(Tenant $tenant): View
     {
-        $tenant->load(['domains', 'settings']);
+        $this->ensureManageableTenant($tenant);
+
+        $tenant->load(['domains', 'settings', 'municipio']);
         $tenant->setRelation(
             'localidades',
             Localidad::withoutGlobalScopes()
@@ -166,12 +181,19 @@ class TenantController extends Controller
                 ->count(),
             'todasLocalidades' => Localidad::withoutGlobalScopes()
                 ->where('activa', true)
+                ->where(function ($query) use ($tenant): void {
+                    if ($tenant->municipio_id !== null) {
+                        $query->where('municipio_id', $tenant->municipio_id)
+                            ->orWhereNull('municipio_id');
+                    }
+                })
                 ->orderBy('nombre')
                 ->get(),
             'municipios' => Municipio::with(['localidades' => fn ($query) => $query
                 ->withoutGlobalScopes()
                 ->where('activa', true)
                 ->orderBy('nombre')])
+                ->whereKey($tenant->municipio_id)
                 ->orderBy('nombre')
                 ->get(),
         ]);
@@ -183,8 +205,12 @@ class TenantController extends Controller
         int $userId,
         TenantContext $context,
     ): RedirectResponse {
+        $this->ensureManageableTenant($tenant);
+
         $datos = $request->validate([
-            'municipio_id' => ['required', 'integer', Rule::exists('municipios', 'id')],
+            'municipio_id' => $tenant->municipio_id === null
+                ? ['required', 'integer', Rule::exists('municipios', 'id')]
+                : ['required', 'integer', Rule::in([$tenant->municipio_id])],
         ]);
 
         $previousTenant = $context->tenant();
@@ -204,8 +230,83 @@ class TenantController extends Controller
         return back()->with('tenant_actualizado', 'El municipio del usuario fue actualizado.');
     }
 
+    public function destroyUser(
+        Request $request,
+        Tenant $tenant,
+        int $userId,
+        TenantContext $context,
+    ): RedirectResponse {
+        $this->ensureManageableTenant($tenant);
+
+        $previousTenant = $context->tenant();
+        $context->set($tenant);
+
+        try {
+            DB::transaction(function () use ($request, $tenant, $userId): void {
+                $user = User::withoutGlobalScopes()
+                    ->where('tenant_id', $tenant->id)
+                    ->lockForUpdate()
+                    ->findOrFail($userId);
+
+                if ($request->user()->is($user)) {
+                    throw ValidationException::withMessages([
+                        'usuario' => 'No podés eliminar la cuenta con la que estás operando.',
+                    ]);
+                }
+
+                if (
+                    $user->hasRole(User::ROLE_ADMINISTRADOR)
+                    && User::withoutGlobalScopes()
+                        ->where('tenant_id', $tenant->id)
+                        ->where('role', User::ROLE_ADMINISTRADOR)
+                        ->where('id', '<>', $user->id)
+                        ->lockForUpdate()
+                        ->count() === 0
+                ) {
+                    throw ValidationException::withMessages([
+                        'usuario' => 'No podés eliminar el último Administrador de la organización.',
+                    ]);
+                }
+
+                if (
+                    $user->isSuperadmin()
+                    && User::withoutGlobalScopes()
+                        ->where('is_superadmin', true)
+                        ->where('id', '<>', $user->id)
+                        ->lockForUpdate()
+                        ->count() === 0
+                ) {
+                    throw ValidationException::withMessages([
+                        'usuario' => 'No podés eliminar el último Superusuario.',
+                    ]);
+                }
+
+                $user->notifications()->delete();
+                $user->delete();
+            });
+        } finally {
+            if ($previousTenant) {
+                $context->set($previousTenant);
+            } else {
+                $context->clear();
+            }
+        }
+
+        return redirect()
+            ->route('superadmin.tenants.show', $tenant)
+            ->with('tenant_actualizado', 'La cuenta y sus notificaciones fueron eliminadas.');
+    }
+
     public function toggle(Tenant $tenant): RedirectResponse
     {
+        $this->ensureManageableTenant($tenant);
+
+        if ($tenant->active && $tenant->id === app(TenantContext::class)->tenantId()) {
+            return back()->withErrors([
+                'tenant' => 'No podés suspender la organización que mantiene activo este dominio.',
+            ]);
+        }
+
         $tenant->update(['active' => ! $tenant->active]);
 
         return back()->with(
@@ -216,6 +317,8 @@ class TenantController extends Controller
 
     public function destroy(Tenant $tenant, TenantContext $context): RedirectResponse
     {
+        $this->ensureManageableTenant($tenant);
+
         if ($tenant->id === $context->tenantId()) {
             return back()->withErrors([
                 'tenant' => 'No podés eliminar la organización desde la que estás operando actualmente.',
@@ -239,6 +342,8 @@ class TenantController extends Controller
 
     public function storeDomain(Request $request, Tenant $tenant): RedirectResponse
     {
+        $this->ensureManageableTenant($tenant);
+
         $datos = $request->validate([
             'host' => ['required', 'string', 'max:255', 'unique:tenant_domains,host'],
         ]);
@@ -255,9 +360,22 @@ class TenantController extends Controller
 
     public function syncLocalidades(Request $request, Tenant $tenant): RedirectResponse
     {
+        $this->ensureManageableTenant($tenant);
+
+        $localidadIds = Localidad::withoutGlobalScopes()
+            ->where('activa', true)
+            ->where(function ($query) use ($tenant): void {
+                if ($tenant->municipio_id !== null) {
+                    $query->where('municipio_id', $tenant->municipio_id)
+                        ->orWhereNull('municipio_id');
+                }
+            })
+            ->pluck('id')
+            ->all();
+
         $datos = $request->validate([
             'localidad_ids' => ['nullable', 'array'],
-            'localidad_ids.*' => ['integer', Rule::exists('localidades', 'id')],
+            'localidad_ids.*' => ['integer', Rule::in($localidadIds)],
         ]);
 
         $tenant->localidades()->sync($datos['localidad_ids'] ?? []);
@@ -295,5 +413,10 @@ class TenantController extends Controller
         foreach ($categorias as $nombre) {
             Categoria::firstOrCreate(['nombre' => $nombre], ['activa' => true]);
         }
+    }
+
+    private function ensureManageableTenant(Tenant $tenant): void
+    {
+        abort_if($tenant->is_system, 404);
     }
 }

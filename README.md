@@ -469,9 +469,25 @@ Para el primer despliegue:
 1. Subir el código a un repositorio privado y confirmar que `.env` no esté incluido.
 2. En Render, crear el servicio desde el Blueprint `render.yaml` y mantener estas variables: `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD`. El host, puerto y nombre de la base de Layerbase ya están precargados; agregar el usuario y contraseña vigentes en el panel. Esta aplicación lee `DB_URL` si se usa una URL completa, no `DATABASE_URL`; para evitar ambigüedades, no configurar `DATABASE_URL` y usar las variables separadas del Blueprint. La conexión usa el certificado de autoridades del contenedor y valida el certificado del servidor mediante `MYSQL_ATTR_SSL_CA` y `MYSQL_ATTR_SSL_VERIFY_SERVER_CERT`.
 3. Configurar `APP_URL` con la URL HTTPS asignada por Render. Generar una clave con `php artisan key:generate --show` y copiarla al campo `APP_KEY` de Render; el parámetro `--show` no modifica el `.env` local. No reutilizar la clave local.
-4. Completar las variables `BOOTSTRAP_ADMIN_*` con el nombre, usuario, correo y contraseña segura del primer Administrador. Definir `BOOTSTRAP_ADMIN_SUPERADMIN=true` si esa cuenta también debe administrar todas las organizaciones; por defecto es `false`. El inicio del servicio ejecuta las migraciones y carga los catálogos iniciales.
-5. Si la cuenta bootstrap ya existe, volver a configurar temporalmente sus variables con el mismo usuario y establecer `BOOTSTRAP_ADMIN_SUPERADMIN=true`; el seeder la promoverá sin cambiar su contraseña ni su rol de Administrador. Después del despliegue, quitar juntas todas las variables `BOOTSTRAP_ADMIN_*`. El seeder no revoca el privilegio cuando la variable vuelve a `false` o se elimina.
-6. Confirmar que `/up` responda correctamente y entrar con la cuenta inicial. El servicio no copia registros ni datos personales de la base local.
+4. Completar las variables `BOOTSTRAP_ADMIN_*` con el nombre, usuario, correo y contraseña segura. Definir `BOOTSTRAP_ADMIN_SUPERADMIN=true` para crear una cuenta global independiente: tendrá acceso al panel de organizaciones y rol operativo Consulta, pero no permisos de Administrador municipal. Por defecto es `false`. El inicio del servicio ejecuta las migraciones y carga los catálogos iniciales.
+5. Si se usa un usuario bootstrap ya existente, volver a configurar temporalmente sus variables con el mismo usuario y establecer `BOOTSTRAP_ADMIN_SUPERADMIN=true`; el seeder lo marcará como Superusuario y lo pasará a rol Consulta, sin cambiar su contraseña. Para crear una cuenta global nueva, elegir un nombre de usuario y correo distintos. En un reinicio inicial, mantener estas variables hasta haber ejecutado y verificado el comando de la sección siguiente. El privilegio no se revoca al quitar la variable.
+6. Desde la cuenta Superusuario, crear una organización para cada cliente y elegir su municipio; todas las localidades oficiales de ese municipio se habilitan automáticamente en el formulario público. El primer usuario creado para la organización es su Administrador; desde su panel podrá crear subusuarios Operador y Consulta, que quedan asignados al municipio de la organización. El Superusuario puede eliminar cuentas desde la ficha de la organización, pero no a sí mismo, al último Superusuario ni al último Administrador de una organización. Si el usuario que se quiere retirar es el único Administrador de una organización, primero debe crear otro Administrador desde el panel de esa organización.
+
+### Reinicio inicial de producción
+
+Para borrar una vez todas las organizaciones, cuentas, participaciones y registros dependientes sin perder el acceso al dominio de Render:
+
+1. Hacer una copia de seguridad de la base de producción.
+2. Configurar `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` con los datos nuevos, y `BOOTSTRAP_ADMIN_SUPERADMIN=true`.
+3. Desplegar la versión que incluye la migración `add_system_tenant_flag`.
+4. Desde una shell del servicio de Render, ejecutar **una sola vez** `php artisan app:reset-tenant-environment --force`. El comando valida la cuenta Superusuario antes de borrar, mantiene `APP_URL` como dominio del tenant técnico oculto y conserva el catálogo oficial de municipios/localidades. No elimina ni modifica datos hasta que se ejecuta expresamente con `--force`.
+5. Ingresar en `https://<dominio-render>/login` y comprobar el acceso a `/superadmin/organizaciones`. El tenant técnico mantiene activo el dominio, pero no aparece como organización administrable; el Superusuario tiene rol Consulta y no es administrador de una organización cliente.
+6. Después de verificar el acceso, quitar las variables `BOOTSTRAP_ADMIN_*` de Render y crear desde el panel la organización de prueba, eligiendo su municipio.
+
+El reinicio también elimina barrios y localidades no oficiales heredados de los datos anteriores; conserva el catálogo oficial de municipios y localidades de Tucumán.
+
+El comando es intencionalmente de un solo uso: rechaza ejecutarse si ya existe un tenant técnico. No ejecutarlo antes de confirmar la copia de seguridad y las variables de la nueva cuenta.
+7. Confirmar que `/up` responda correctamente y entrar con la cuenta inicial. El servicio no copia registros ni datos personales de la base local.
 
 La migración `2026_12_18_000004_register_render_domain_for_default_tenant` registra y verifica `relevamiento-municipal.onrender.com`; confirmar que aparezca como `DONE` en los logs del despliegue.
 

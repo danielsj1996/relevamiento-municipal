@@ -93,6 +93,23 @@ class ProfileTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_last_superadmin_cannot_delete_their_account(): void
+    {
+        $user = User::factory()->create([
+            'role' => User::ROLE_CONSULTA,
+            'is_superadmin' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->delete('/profile', ['password' => 'password'])
+            ->assertRedirect('/profile')
+            ->assertSessionHasErrorsIn('userDeletion', 'password');
+
+        $this->assertNotNull($user->fresh());
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_correct_password_must_be_provided_to_delete_account(): void
     {
         $user = User::factory()->create();

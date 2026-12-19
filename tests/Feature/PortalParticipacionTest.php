@@ -7,6 +7,7 @@ use App\Models\Barrio;
 use App\Models\Categoria;
 use App\Models\Estado;
 use App\Models\Localidad;
+use App\Models\Municipio;
 use App\Models\Participacion;
 use Database\Seeders\CategoriaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -267,6 +268,37 @@ class PortalParticipacionTest extends TestCase
 
         $response->assertRedirect('/participar');
         $response->assertSessionHasErrors('barrio_id');
+    }
+
+    public function test_public_form_only_offers_localities_from_the_organizations_municipality(): void
+    {
+        $this->seed();
+        $municipioAjeno = Municipio::where('codigo_oficial', 101)->firstOrFail();
+        $localidadAjena = Localidad::create([
+            'municipio_id' => $municipioAjeno->id,
+            'codigo_postal' => 4124,
+            'nombre' => 'Localidad de otro municipio',
+            'activa' => true,
+        ]);
+        $barrioAjeno = Barrio::create([
+            'localidad_id' => $localidadAjena->id,
+            'nombre' => 'Barrio de otro municipio',
+            'activo' => true,
+        ]);
+
+        $this->get('/participar')
+            ->assertOk()
+            ->assertDontSee('Localidad de otro municipio');
+
+        $this->from('/participar')->post('/participar', [
+            'modalidad' => 'propuesta',
+            'localidad_id' => $localidadAjena->id,
+            'barrio_id' => $barrioAjeno->id,
+            'categoria_id' => Categoria::firstOrFail()->id,
+            'descripcion_propuesta' => 'Propuesta en otro municipio.',
+            'huella_envio' => hash('sha256', 'foreign-municipality-locality'),
+        ])->assertRedirect('/participar')
+            ->assertSessionHasErrors('localidad_id');
     }
 
     public function test_needs_are_saved_with_their_description(): void

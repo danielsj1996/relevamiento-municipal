@@ -61,6 +61,18 @@ class ProfileController extends Controller
                 }
             }
 
+            if ($user->isSuperadmin()) {
+                $superadmins = User::withoutGlobalScopes()
+                    ->where('is_superadmin', true)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get(['id']);
+
+                if ($superadmins->count() <= 1) {
+                    return false;
+                }
+            }
+
             Auth::logout();
             $user->delete();
 
@@ -69,7 +81,9 @@ class ProfileController extends Controller
 
         if (! $eliminado) {
             return Redirect::back()->withErrors([
-                'password' => 'No se puede eliminar la última cuenta Administrador.',
+                'password' => $user->isSuperadmin()
+                    ? 'No se puede eliminar la última cuenta Superusuario.'
+                    : 'No se puede eliminar la última cuenta Administrador.',
             ], 'userDeletion');
         }
 

@@ -96,6 +96,7 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
     Route::get('/organizaciones/{tenant}', [SuperadminTenantController::class, 'show'])->name('tenants.show');
     Route::patch('/organizaciones/{tenant}/estado', [SuperadminTenantController::class, 'toggle'])->name('tenants.toggle');
     Route::delete('/organizaciones/{tenant}', [SuperadminTenantController::class, 'destroy'])->name('tenants.destroy');
+    Route::delete('/organizaciones/{tenant}/usuarios/{userId}', [SuperadminTenantController::class, 'destroyUser'])->name('tenants.users.destroy');
     Route::patch('/organizaciones/{tenant}/usuarios/{userId}/municipio', [SuperadminTenantController::class, 'updateUserMunicipio'])->name('tenants.users.municipio');
     Route::post('/organizaciones/{tenant}/dominios', [SuperadminTenantController::class, 'storeDomain'])->name('tenants.domains.store');
     Route::put('/organizaciones/{tenant}/localidades', [SuperadminTenantController::class, 'syncLocalidades'])->name('tenants.localidades.sync');

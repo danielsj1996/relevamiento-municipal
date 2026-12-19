@@ -38,62 +38,32 @@
                         <label class="block text-sm font-medium mb-1" for="institution_name">Nombre institucional (opcional)</label>
                         <input class="w-full rounded border-gray-300" id="institution_name" name="institution_name" value="{{ old('institution_name') }}">
                     </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-sm font-medium mb-1" for="municipio_id">Municipio o comuna de la organización</label>
+                        <select class="w-full rounded border-gray-300" id="municipio_id" name="municipio_id" required>
+                            <option value="">Seleccioná un municipio</option>
+                            @foreach($municipios as $municipio)
+                                <option value="{{ $municipio->id }}" @selected((string) old('municipio_id') === (string) $municipio->id)>
+                                    {{ $municipio->nombre }} (código {{ $municipio->codigo_oficial }})
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">El formulario público habilitará automáticamente todas las localidades oficiales de este municipio.</p>
+                    </div>
                 </div>
 
                 <div>
                     <h3 class="font-semibold text-sm text-gray-700 mb-2">Localidades habilitadas</h3>
-                    <div class="max-h-72 overflow-y-auto border rounded p-3 space-y-2">
-                        @foreach($municipios as $municipio)
-                            @php($municipioLocalidades = $municipio->localidades)
-                            @php($localidadesSeleccionadas = collect(old('localidad_ids', []))->map(fn ($id) => (int) $id))
-                            <details class="border-b pb-2">
-                                <summary class="cursor-pointer text-sm font-medium">
-                                    {{ $municipio->nombre }} (código {{ $municipio->codigo_oficial }}, {{ $municipioLocalidades->count() }} localidades)
-                                </summary>
-                                <label class="my-2 flex items-center gap-2 text-sm font-medium">
-                                    <input type="checkbox" data-select-municipio="{{ $municipio->id }}" @checked($municipioLocalidades->isNotEmpty() && $municipioLocalidades->every(fn ($localidad) => $localidadesSeleccionadas->contains($localidad->id)))>
-                                    Habilitar todas las localidades
-                                </label>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-3">
-                                    @foreach($municipioLocalidades as $localidad)
-                                        <label class="flex items-center gap-2 text-sm">
-                                            <input type="checkbox" name="localidad_ids[]" value="{{ $localidad->id }}" data-municipio-localidad="{{ $municipio->id }}" @checked($localidadesSeleccionadas->contains($localidad->id))>
-                                            <span>{{ $localidad->nombre }} (CP {{ $localidad->codigo_postal }})</span>
-                                        </label>
-                                    @endforeach
-                                </div>
-                            </details>
-                        @endforeach
-                        @php($localidadesSinMunicipio = $localidades->whereNull('municipio_id'))
-                        @if($localidadesSinMunicipio->isNotEmpty())
-                            <details class="border-b pb-2">
-                                <summary class="cursor-pointer text-sm font-medium">Sin municipio asignado ({{ $localidadesSinMunicipio->count() }})</summary>
-                                @foreach($localidadesSinMunicipio as $localidad)
-                                    <label class="flex items-center gap-2 text-sm">
-                                        <input type="checkbox" name="localidad_ids[]" value="{{ $localidad->id }}" @checked(in_array($localidad->id, old('localidad_ids', [])))>
-                                        <span>{{ $localidad->nombre }}</span>
-                                    </label>
-                                @endforeach
-                            </details>
-                        @endif
-                    </div>
+                    <p class="text-sm text-gray-600">El municipio seleccionado también quedará asignado al Administrador. Todas sus localidades oficiales se habilitarán en el formulario público de esta organización.</p>
                 </div>
 
                 <div class="border-t pt-4">
                     <h3 class="font-semibold text-base text-gray-800 mb-3">Primer Administrador de la organización</h3>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <p class="text-sm text-gray-600 sm:col-span-2">Su cuenta Administrador quedará asignada al municipio o comuna seleccionado arriba.</p>
                         <div>
                             <label class="block text-sm font-medium mb-1" for="admin_name">Nombre y apellido</label>
                             <input class="w-full rounded border-gray-300" id="admin_name" name="admin_name" value="{{ old('admin_name') }}" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium mb-1" for="admin_municipio_id">Municipio o comuna del Administrador</label>
-                            <select class="w-full rounded border-gray-300" id="admin_municipio_id" name="admin_municipio_id" required>
-                                <option value="">Seleccioná un municipio</option>
-                                @foreach($municipios as $municipio)
-                                    <option value="{{ $municipio->id }}" @selected((string) old('admin_municipio_id') === (string) $municipio->id)>{{ $municipio->nombre }} (código {{ $municipio->codigo_oficial }})</option>
-                                @endforeach
-                            </select>
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1" for="admin_username">Usuario</label>
@@ -122,13 +92,4 @@
             </form>
         </div>
     </div>
-    <script>
-        document.querySelectorAll('[data-select-municipio]').forEach((selector) => {
-            selector.addEventListener('change', () => {
-                document.querySelectorAll(`[data-municipio-localidad="${selector.dataset.selectMunicipio}"]`).forEach((localidad) => {
-                    localidad.checked = selector.checked;
-                });
-            });
-        });
-    </script>
 </x-app-layout>

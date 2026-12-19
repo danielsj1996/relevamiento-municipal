@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\HistorialRol;
 use App\Models\Municipio;
 use App\Models\User;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,10 +19,13 @@ class AdminUsuarioController extends Controller
 {
     public function index(): View
     {
+        $municipioId = app(TenantContext::class)->tenant()?->municipio_id;
+
         return view('admin.usuarios.index', [
             'usuarios' => User::orderBy('name')->get(),
             'roles' => User::ROLE_LABELS,
             'municipios' => Municipio::query()
+                ->when($municipioId !== null, fn ($query) => $query->whereKey($municipioId))
                 ->whereHas('localidades')
                 ->orderBy('nombre')
                 ->get(),
@@ -34,7 +38,12 @@ class AdminUsuarioController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $municipioIds = Municipio::query()->whereHas('localidades')->pluck('id')->all();
+        $municipioId = app(TenantContext::class)->tenant()?->municipio_id;
+        $municipioIds = Municipio::query()
+            ->when($municipioId !== null, fn ($query) => $query->whereKey($municipioId))
+            ->whereHas('localidades')
+            ->pluck('id')
+            ->all();
 
         $datos = $request->validate([
             'name' => ['required', 'string', 'max:255'],

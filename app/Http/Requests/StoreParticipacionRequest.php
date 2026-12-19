@@ -27,6 +27,7 @@ class StoreParticipacionRequest extends FormRequest
         $problematicas = ['problematica', 'necesidad', 'problematica_y_propuesta'];
         $propuestas = ['propuesta', 'problematica_y_propuesta'];
         $tenantId = app(TenantContext::class)->tenantId();
+        $municipioId = app(TenantContext::class)->tenant()?->municipio_id;
 
         return [
             'modalidad' => ['required', Rule::in([
@@ -39,6 +40,13 @@ class StoreParticipacionRequest extends FormRequest
                 'required',
                 'integer',
                 Rule::exists('localidades', 'id')->where('activa', true),
+                Rule::exists('localidades', 'id')->where(function ($query) use ($municipioId): void {
+                    if ($municipioId !== null) {
+                        $query->where(function ($query) use ($municipioId): void {
+                            $query->where('municipio_id', $municipioId)->orWhereNull('municipio_id');
+                        });
+                    }
+                }),
                 Rule::exists('tenant_localidades', 'localidad_id')->where('tenant_id', $tenantId),
             ],
             'barrio_id' => [
