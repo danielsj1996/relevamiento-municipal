@@ -100,6 +100,7 @@ class AdminUsuarioTest extends TestCase
             'bootstrap-admin.username' => 'admin-despliegue',
             'bootstrap-admin.email' => 'admin-despliegue@example.com',
             'bootstrap-admin.password' => 'StrongPassword123!',
+            'bootstrap-admin.superadmin' => false,
         ]);
 
         $this->seed();
@@ -107,11 +108,15 @@ class AdminUsuarioTest extends TestCase
         $admin = User::where('username', 'admin-despliegue')->firstOrFail();
         $passwordHash = $admin->password;
 
-        config(['bootstrap-admin.password' => 'AnotherStrongPassword456!']);
+        config([
+            'bootstrap-admin.password' => 'AnotherStrongPassword456!',
+            'bootstrap-admin.superadmin' => true,
+        ]);
         $this->seed();
 
         $this->assertSame(User::ROLE_ADMINISTRADOR, $admin->fresh()->role);
         $this->assertSame($passwordHash, $admin->fresh()->password);
+        $this->assertTrue($admin->fresh()->isSuperadmin());
         $this->assertDatabaseCount('historial_roles', 1);
     }
 }

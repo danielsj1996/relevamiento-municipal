@@ -116,7 +116,9 @@
                                     <td class="px-4 py-2">{{ $usuario->name }}</td>
                                     <td class="px-4 py-2">{{ $usuario->username }}</td>
                                     <td class="px-4 py-2">{{ $usuario->email }}</td>
-                                    <td class="px-4 py-2">{{ \App\Models\User::ROLE_LABELS[$usuario->role] ?? $usuario->role }}</td>
+                                    <td class="px-4 py-2">
+                                        {{ $usuario->isSuperadmin() ? 'Superusuario · ' : '' }}{{ \App\Models\User::ROLE_LABELS[$usuario->role] ?? $usuario->role }}
+                                    </td>
                                     <td class="px-4 py-2">
                                         <form method="POST" action="{{ route('superadmin.tenants.users.municipio', [$tenant, $usuario->id]) }}" class="flex items-center gap-2">
                                             @csrf @method('PATCH')

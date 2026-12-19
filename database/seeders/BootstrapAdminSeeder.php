@@ -16,7 +16,12 @@ class BootstrapAdminSeeder extends Seeder
     {
         $datos = config('bootstrap-admin');
 
-        if (collect($datos)->every(fn ($valor) => blank($valor))) {
+        if (
+            blank($datos['name'])
+            && blank($datos['username'])
+            && blank($datos['email'])
+            && blank($datos['password'])
+        ) {
             return;
         }
 
@@ -25,12 +30,17 @@ class BootstrapAdminSeeder extends Seeder
             'username' => ['required', 'string', 'max:50', 'alpha_dash'],
             'email' => ['required', 'email', 'max:255'],
             'password' => ['required', Password::min(12)->letters()->mixedCase()->numbers()->symbols()],
+            'superadmin' => ['required', 'boolean'],
         ])->validate();
 
         $usuarioExistente = User::where('username', $datos['username'])->first();
         if ($usuarioExistente) {
             if (! $usuarioExistente->hasRole(User::ROLE_ADMINISTRADOR)) {
                 throw new RuntimeException('The bootstrap username already belongs to a non-administrator.');
+            }
+
+            if ($datos['superadmin'] && ! $usuarioExistente->isSuperadmin()) {
+                $usuarioExistente->forceFill(['is_superadmin' => true])->save();
             }
 
             return;
@@ -47,6 +57,7 @@ class BootstrapAdminSeeder extends Seeder
                 'email' => $datos['email'],
                 'password' => $datos['password'],
                 'role' => User::ROLE_ADMINISTRADOR,
+                'is_superadmin' => $datos['superadmin'],
             ]);
             $usuario->forceFill(['email_verified_at' => now()])->save();
 

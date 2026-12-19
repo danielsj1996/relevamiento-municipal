@@ -66,6 +66,7 @@
                             <div class="min-w-56 flex-1">
                                 <p class="font-medium">{{ $usuario->name }} @if($usuario->is(auth()->user()))<span class="text-xs text-gray-500">(tu cuenta)</span>@endif</p>
                                 <p class="text-sm text-gray-600">{{ '@'.$usuario->username }} · {{ $usuario->email }}</p>
+                                <p class="text-xs text-gray-500">Rol: {{ $roles[$usuario->role] }}{{ $usuario->isSuperadmin() ? ' · Superusuario' : '' }}</p>
                                 <p class="text-xs text-gray-500">Municipio: {{ $usuario->municipio?->nombre ?? 'Sin asignar' }}</p>
                             </div>
                             @if($usuario->is(auth()->user()))

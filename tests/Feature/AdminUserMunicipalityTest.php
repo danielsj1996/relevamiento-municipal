@@ -129,6 +129,7 @@ class AdminUserMunicipalityTest extends TestCase
             ->get(route('superadmin.tenants.show', $tenant))
             ->assertOk()
             ->assertSee('Habilitar todas las localidades')
-            ->assertSee('Municipio de');
+            ->assertSee('Municipio de')
+            ->assertSee('Superusuario · Administrador');
     }
 }
